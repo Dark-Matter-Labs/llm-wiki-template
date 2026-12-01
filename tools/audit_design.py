@@ -46,6 +46,12 @@ def audit_page(path):
     s = open(path, encoding="utf-8", errors="ignore").read()
     out = []
 
+    # A redirect stub ("Moved") only forwards a reader to the current page, which is audited
+    # on its own. Holding the stub to the design standard failed prateek-llm-wiki's deploy
+    # on 30 Nov 2026 over a missing og:title on a page nobody sees.
+    if re.search(r'<meta[^>]+http-equiv=["\']?refresh', s, re.I):
+        return name, out
+
     light, dark = LIGHT in s, DARK in s
 
     # --- register discipline ------------------------------------------------
