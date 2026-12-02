@@ -63,6 +63,7 @@ import sys
 import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_frontmatter  # noqa: E402
 import export            # noqa: E402
 import export_shared     # noqa: E402
 import share_packet      # noqa: E402
@@ -103,10 +104,25 @@ DEFAULT_OUT = "contrib"
 # And one tightening: a path written inside backticks may contain spaces (`raw/A Name.md`),
 # which the plain pattern would cut short and leave half a filename behind. Backticked paths
 # are replaced whole, first.
+#
+# Fixed 2026-12-02 (xco-team-wiki#453): an unticked path with spaces, `raw/Capital Stack.pdf`,
+# was cut at the first space. In prose that left the rest of the filename behind; in
+# `sources: [...]` it left `"an undated source" Stack.pdf`, which is not YAML at all. A path
+# now runs to its extension, so spaces, `(1)` and `[public]` inside a name are taken whole.
+# The match is lazy, so `raw/a.md and raw/b.md` stays two references. A path with no
+# extension runs to the list delimiter inside a frontmatter list, and to the first space
+# elsewhere, as before.
 SOURCE_LABELS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                   "..", "design", "source-labels.json")
 
-RAW_PATH_RE = re.compile(r"raw/[^\s,\]\)\"'`]+")
+_NAME_CHAR = r"""(?:[^\n,;()\[\]"'`]|\([^()\n]*\)|\[[^\[\]\n]*\])"""
+_RAW_FILE = (r"raw/(?=\S)" + _NAME_CHAR + r"*?\.[A-Za-z][A-Za-z0-9]{0,4}"
+             r"""(?=[.;:]?(?:[\s,;\])"'`]|$))""")
+RAW_PATH_RE = re.compile(_RAW_FILE + r"""|raw/[^\s,\]\)"'`]+""")
+# In a list the rebuild may already have quoted a path (`"raw/[public] A.pdf"`); the quotes
+# are taken with it, so the reference is not quoted twice.
+RAW_LIST_ITEM_RE = re.compile(r"""(["']?)(""" + _RAW_FILE
+                              + r"""|raw/[^,\]"'`\n]+?(?=["']?\s*(?:[,\]]|$)))\1""")
 TICKED_RAW_RE = re.compile(r"`raw/[^`\n]+`")
 DATE_RE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
 YAML_SEQ_RE = re.compile(r"^\s*[A-Za-z_][\w-]*:\s*\[")
@@ -158,12 +174,48 @@ def strip_source_paths(text, labels):
             return f'"{r}"' if quote else r
 
         line = TICKED_RAW_RE.sub(lambda m: ref(m.group(0)[1:-1]), line)
-        out_lines.append(RAW_PATH_RE.sub(lambda m: ref(m.group(0)), line))
+        if quote:
+            out_lines.append(RAW_LIST_ITEM_RE.sub(lambda m: ref(m.group(2)), line))
+        else:
+            out_lines.append(RAW_PATH_RE.sub(lambda m: ref(m.group(0)), line))
     out = "\n".join(out_lines)
     leftover = re.search(r"raw/[A-Za-z0-9]", out)
     if leftover:
         raise ValueError(f"a source path survived staging near "
                          f"{out[leftover.start():leftover.start() + 40]!r}. Nothing staged.")
+    return out
+
+
+# The staged frontmatter must still be YAML. Standard library only, as check_frontmatter.py
+# explains: importing `yaml` once turned CI red in eleven wikis. Every value the rebuild
+# writes sits on one line, so each line is checked on its own: a quoted value is one quoted
+# string, a flow list is quoted or plain items between commas, and a plain value obeys the
+# colon rule check_frontmatter.py enforces. test_contribute.py compares this with
+# yaml.safe_load wherever PyYAML happens to be installed.
+_QUOTED = r"""(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\n]|'')*')"""
+_FLOW_ITEM = r"""\s*(?:""" + _QUOTED + r"""|[^,"'\[\]{}\s][^,\[\]{}]*|)\s*"""
+_FLOW_LIST_RE = re.compile(r"\[" + _FLOW_ITEM + r"(?:," + _FLOW_ITEM + r")*\]")
+_COMMENT = r"(?:\s+#.*)?"
+_FM_VALUE_RE = re.compile(r"^(?:[A-Za-z_][\w-]*:|\s*-)\s+(.*)$")
+
+
+def frontmatter_faults(text):
+    """Lines of the staged page's frontmatter that YAML would refuse, as readable strings."""
+    block = check_frontmatter.frontmatter(text)
+    if block is None:
+        return ["no frontmatter block"]
+    out = [f"{line.strip()!r}: {why}" for _i, line, why in check_frontmatter.faults(block)]
+    for line in block.split("\n"):
+        m = _FM_VALUE_RE.match(line)
+        value = m.group(1).rstrip() if m else ""
+        if value[:1] == "[":
+            ok = re.fullmatch(_FLOW_LIST_RE.pattern + _COMMENT, value)
+        elif value[:1] in ("'", '"'):
+            ok = re.fullmatch(_QUOTED + _COMMENT, value)
+        else:
+            continue
+        if not ok:
+            out.append(f"{line.strip()!r}: text after a quoted value, or a broken list")
     return out
 
 
@@ -492,6 +544,10 @@ def build_bundle(wiki_dir, slugs, contributed_by, rev, existing=None, person=Non
             staged = strip_source_paths(staged, labels)
         except ValueError as exc:
             raise ValueError(f"{slug}: {exc}")
+        broken = frontmatter_faults(staged)
+        if broken:
+            raise ValueError(f"{slug}: the staged page details would not parse, so the commons "
+                             f"could not read them; nothing staged. " + "; ".join(broken))
         name = existing.get(title_key(fm.get("title"))) or shared_name(fm.get("title"))
         if not name:
             raise ValueError(f"{slug}: no title to name the shared file from; nothing staged")
