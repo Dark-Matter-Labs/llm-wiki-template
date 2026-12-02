@@ -227,6 +227,53 @@ def check_share_with_person(check):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def check_spaced_source_names(check):
+    """A source filename with spaces is replaced whole, and the staged details still parse.
+
+    Found 2026-12-02 staging a page for xco-team-wiki#453: only `raw/<first word>` was
+    replaced, so the rest of the filename travelled, and `sources: [...]` stopped being YAML.
+    """
+    names = ["COF Orientation Brief with Capital Journey - 03 2026 .pdf", "Capital Stack.pdf",
+             "New Pluralist - Democracy Bond 3 (1).pdf", "[public] Bioregioning as Infrastructure.pdf",
+             "1.1 Indy papers"]
+    tmp = tempfile.mkdtemp()
+    wiki = os.path.join(tmp, "wiki")
+    try:
+        os.makedirs(wiki)
+        with open(os.path.join(wiki, "spaced.md"), "w", encoding="utf-8") as fh:
+            fh.write(PAGE.format(title="Spaced Sources", desc="A description.", vis="internal",
+                                 val="machine", extra="", body=(
+                "A claim (raw/Capital Stack.pdf). Another (raw/New Pluralist - Democracy Bond 3 (1).pdf; "
+                "raw/[public] Bioregioning as Infrastructure.pdf).\n\n"
+                "Both raw/notes.md and raw/Capital Stack.pdf say so.\n"))
+            .replace("sources: []", "sources: [" + ", ".join("raw/" + n for n in names) + "]"))
+        staged = C.build_bundle(wiki, ["spaced"], "tester", "abc1234")["wiki/spaced-sources.md"]
+        fm_line = next(l for l in staged.split("\n") if l.startswith("sources:"))
+        check("a spaced source name leaves one quoted reference per source",
+              fm_line == "sources: [" + ", ".join(['"an undated source"'] * len(names)) + "]", fm_line)
+        check("the staged page details pass the parse check", C.frontmatter_faults(staged) == [],
+              C.frontmatter_faults(staged))
+        try:
+            import yaml
+        except ImportError:
+            print("  SKIP  yaml.safe_load agrees (PyYAML not installed)")
+        else:
+            try:
+                yaml.safe_load(staged.split("---\n")[1]); ok, why = True, ""
+            except yaml.YAMLError as e:
+                ok, why = False, str(e).splitlines()[0]
+            check("yaml.safe_load reads the staged page details", ok, why)
+        left = [w for n in names for w in n.replace(".pdf", "").split() if w.isalpha() and len(w) > 3 and w in staged]
+        check("no part of a spaced file name survives", not left and ".pdf" not in staged, left)
+        check("two paths in one sentence stay two references",
+              "Both an undated source and an undated source say so." in staged,
+              next((l for l in staged.split("\n") if l.startswith("Both")), ""))
+        broken = staged.replace('"an undated source"', '"an undated source" Stack.pdf', 1)
+        check("page details that would not parse are caught", C.frontmatter_faults(broken) != [])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     failures = []
 
@@ -398,6 +445,7 @@ def main():
     check_unlink_missing(check)
     check_who_will_see(check)
     check_share_with_person(check)
+    check_spaced_source_names(check)
 
     print()
     if failures:
