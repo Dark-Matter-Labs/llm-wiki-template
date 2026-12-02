@@ -33,6 +33,43 @@ corpus.
 **You update the catalogues on every ingest** — a new page's row goes on its shelf, and the
 counts on the router are computed by `tools/sync_index_counts.py`, never typed.
 
+**Live wikis.** A wiki is live when `design/bookkeeping.json` exists. In a live wiki, `tools/rebuild_bookkeeping.py`
+rebuilds the catalogue, the month log indexes and the `CLAUDE.md` context block after each save. Do not edit these
+generated regions by hand. A proposal may not edit them, and `tools/check_bookkeeping.py` checks this. Write a
+one-line `description` on each page instead, and the catalogue follows from it. A page's `type` decides its shelf.
+Set `shelf: <region>` to place a page on another shelf. Set `shelf: none` to keep it off the catalogue.
+Do not run `sync_log_index.py` or `wiki_context.py` in a live wiki. They write nothing there.
+
+**Saved views.** In a live wiki (`design/bookkeeping.json` exists), a saved view is a list of pages that the rebuild keeps current. Use one when the owner asks for a list.
+The list can be "all held commitments" or "questions waiting for a first answer".
+
+- Turn the owner's request into one file in `design/views/`. Name it `<id>.json`, with only a-z, 0-9 and hyphens.
+- Set `name` and `filter`. Optionally set `page`, `sort`, `show` and `limit`. `page` defaults to `wiki/views.md`.
+- Use only these filter tests: `is`, `is_not`, `one_of`, `missing` and `has_tag`.
+- Give each condition one `field` and one test.
+- In the same proposal, add the view's empty markers to its page.
+  Write `<!-- generated:view-<id> -->` and `<!-- /generated:view-<id> -->`, each alone on its line.
+- Never edit inside a view's markers. The rebuild fills them after each save.
+- A view lists only pages that its own page may name, under the same tier rule as links.
+- Keep a view on a private page unless the owner asks otherwise. A tier change on a listed page reaches the shared version before the next rebuild.
+- If `wiki/views.md` is missing, create it with page details and a tier. Make the tier private unless the owner says otherwise.
+  Set `shelf: none`. Link to it from the router.
+- Make sure the views page's own `type` does not match its filters. Otherwise it lists itself.
+- A change to a filter alone shows after the next save that touches a page.
+- To retire a view, delete its file and its markers in one proposal.
+- Read the line `view: <id> matches N pages` in the proposal check. Confirm that N is what the owner expects.
+
+Example, `design/views/commitments-held.json`:
+
+```json
+{
+  "name": "Commitments we hold",
+  "filter": [{"field": "type", "is": "commitment"}, {"field": "state", "is": "held"}],
+  "sort": {"field": "until", "order": "ascending"},
+  "show": ["until"]
+}
+```
+
 **`wiki/log.md`** — the log's **index**. The entries themselves live in **one file per day**
 at **`wiki/log/YYYY-MM-DD.md`** (e.g. `wiki/log/2026-08-13.md`). **Append every new entry to
 today's file**, creating it (with the same header as the others) if it is the day's first entry,

@@ -173,8 +173,11 @@ def render() -> str:
     L = [START, ""]
     L.append("## Where this wiki sits, and how to read it")
     L.append("")
-    L.append("*Generated from `design/federation.json` and this repo. Run "
-             "`python3 tools/wiki_context.py` after changing either; CI checks it is current.*")
+    if (ROOT / "design" / "bookkeeping.json").exists():   # live: existence only, never load the config
+        L.append("*Rebuilt after each save by `tools/rebuild_bookkeeping.py`. Never edit it in a proposal.*")
+    else:
+        L.append("*Generated from `design/federation.json` and this repo. Run "
+                 "`python3 tools/wiki_context.py` after changing either; CI checks it is current.*")
     L.append("")
 
     # ── the federation, in plain words ────────────────────────────────────────────────────────
@@ -303,6 +306,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Generate the wiki-context block in CLAUDE.md.")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--print", dest="show", action="store_true")
+    ap.add_argument("--rebuild", action="store_true", help="write even in a live wiki (the rebuild job passes this)")
     args = ap.parse_args(argv)
 
     if args.show:
@@ -329,6 +333,10 @@ def main(argv=None) -> int:
         print("wiki-context OK — CLAUDE.md matches this repo's federation and corpus."
               + ("" if cur.strip() == new.strip() else
                  " (The raw/ figures are behind; they refresh the next time the tool runs.)"))
+        return 0
+
+    if (ROOT / "design" / "bookkeeping.json").exists() and not args.rebuild:
+        print("live wiki: the context block is rebuilt after each save. Nothing was written.")
         return 0
 
     what = apply_to(path)

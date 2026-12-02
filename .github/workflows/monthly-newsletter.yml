@@ -226,14 +226,27 @@ jobs:
 
       # The counts an issue changes, regenerated rather than left to the model. On 2 October
       # xco-team-wiki's draft failed only because the router's page count was one short once
-      # the issue existed. Both tools write inside wiki/ alone, so the commit step's guard
-      # still holds; a wiki without a tiered index has no sync_index_counts.py and skips it.
+      # the issue existed. The two index tools write inside wiki/ alone; a wiki without a tiered
+      # index has no sync_index_counts.py and skips it.
+      #
+      # On 2 December 2026 power-project-wiki's draft failed the same way on CLAUDE.md: one new
+      # page took it from "about 30" to "about 40" pages. So wiki_context.py refreshes that block
+      # too. CLAUDE.md is instructions, so the model may never change it: the run stops first if
+      # it did, and the commit step then allows CLAUDE.md only because of this check. A wiki on
+      # the rebuilt bookkeeping (design/bookkeeping.json) refreshes the block after the save.
       - name: Regenerate the counts the issue changed
         if: steps.guard.outputs.enabled == 'true'
         run: |
+          if [ -n "$(git status --porcelain -- CLAUDE.md)" ]; then
+            echo "::error::the model step changed CLAUDE.md, so nothing is committed"
+            exit 1
+          fi
           for t in sync_index_counts sync_log_index; do
             if [ -f "tools/$t.py" ]; then python3 "tools/$t.py"; fi
           done
+          if [ ! -f design/bookkeeping.json ] && [ -f tools/wiki_context.py ]; then
+            python3 tools/wiki_context.py
+          fi
 
       # The house gates, run against what the model just wrote.
       #
@@ -309,12 +322,14 @@ jobs:
           # still a value reaching a branch name, so it is checked here too.
           printf '%s' "$MONTH" | grep -qE '^[0-9]{4}-(0[1-9]|1[0-2])$' || {
             echo "::error::unexpected month value from the gather step"; exit 1; }
-          # Only the issue, today's log entry and the generated index files may change (2026-11-20; before
+          # Only the issue, today's log entry, the generated index files and CLAUDE.md's context block may
+          # change. CLAUDE.md is allowed only because the regenerate step refused the run if the model
+          # touched it (2026-12-02). The rest dates from 2026-11-20; before
           # that, anything under wiki/, review of 2026-09-29). The model reads pages other people and other
           # wikis wrote, so an instruction hidden in one could have it edit any page, such as turning
           # `visibility: private` into `public`. This refuses the run rather than committing that.
           TODAY=$(date -u +%F)
-          ALLOWED="^wiki/(newsletter/${MONTH}\\.md|log/${TODAY}\\.md|log/[0-9]{4}-[0-9]{2}\\.md|log\\.md|index\\.md|index/[a-z0-9-]+\\.md)$"
+          ALLOWED="^(wiki/(newsletter/${MONTH}\\.md|log/${TODAY}\\.md|log/[0-9]{4}-[0-9]{2}\\.md|log\\.md|index\\.md|index/[a-z0-9-]+\\.md)|CLAUDE\\.md)$"
           OUTSIDE=$(git status --porcelain --untracked-files=all | awk '{print $NF}' | grep -vE "$ALLOWED" || true)
           if [ -n "$OUTSIDE" ]; then
             echo "::error::the model step changed files other than the issue, today's log and the index, so nothing is committed:"

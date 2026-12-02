@@ -154,7 +154,13 @@ def main(argv=None) -> int:
                                   formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--check", action="store_true",
                      help="exit 1 if any index would change; write nothing (CI)")
+    ap.add_argument("--rebuild", action="store_true",
+                     help="write even in a live wiki (the rebuild job passes this)")
     args = ap.parse_args(argv)
+
+    if (LOG.parent.parent / "design" / "bookkeeping.json").exists() and not (args.check or args.rebuild):
+        print("live wiki: the log index is rebuilt after each save. Nothing was written.")
+        return 0
 
     by_month = find_day_files()
     changed = []

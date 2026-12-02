@@ -12,6 +12,7 @@ working on the film Tron. It is the difference between static and a coastline.
 
 Usage:
   python3 .claude/skills/imagine/noise.py seeds                # three seeds, dice
+  python3 .claude/skills/imagine/noise.py seeds --kind form,palette   # visual seeds only
   python3 .claude/skills/imagine/noise.py seeds --drift 0.15   # three seeds, a gentle wander
   python3 .claude/skills/imagine/noise.py seeds --drift 0.15 --at 4.5   # carry on a walk
   python3 .claude/skills/imagine/noise.py cards --n 1          # draw one card from the deck
@@ -26,6 +27,8 @@ import pathlib
 import random
 import re
 import secrets
+import shutil
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -90,10 +93,32 @@ def load_pages() -> list:
         here = None
     if here == "imagination-wiki":
         return pages
+    if not EXPORT.exists():
+        fetch_export()
     if EXPORT.exists():
         nodes = json.loads(EXPORT.read_text(encoding="utf-8"))["nodes"]
         return [(n["title"], set(n.get("tags") or []), n.get("body") or "") for n in nodes]
     return []  # never treat another wiki's own pages as seeds: they were not offered here
+
+
+def fetch_export() -> None:
+    """Every Dm wiki may imagine, whatever it declares it reads: fetch the Imagination Wiki's
+    boundary-filtered export with the person's own `gh` sign-in, as tools/sync_commons.py does."""
+    dest = EXPORT.parent
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        p = subprocess.run(["gh", "repo", "clone", "Dark-Matter-Labs/imagination-wiki", str(dest),
+                            "--", "--depth", "1", "--branch", "export", "-q"],
+                           capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"Could not fetch the Imagination Wiki: {e}", file=sys.stderr)
+        return
+    if p.returncode != 0:
+        shutil.rmtree(dest, ignore_errors=True)
+        print("Could not fetch the Imagination Wiki. The person may need read access: Gurden or Anahat can give it.",
+              file=sys.stderr)
+        return
+    shutil.rmtree(dest / ".git", ignore_errors=True)  # a cache, not a checkout
 
 
 def ring(items: list) -> list:
@@ -110,8 +135,8 @@ def ring(items: list) -> list:
     return out
 
 
-def seeds(pages: list) -> list:
-    return ring([(t, tags) for t, tags, _ in pages if KINDS & tags])
+def seeds(pages: list, kinds: set = KINDS) -> list:
+    return ring([(t, tags) for t, tags, _ in pages if kinds & tags])
 
 
 def cards(pages: list) -> list:
@@ -171,6 +196,9 @@ def test() -> None:
     assert spread(0.05) < spread(None), "drift should wander, not jump"
     r = ring([("a", {"x"}), ("b", {"y"}), ("c", {"x"})])
     assert [t for t, _ in r] == ["a", "c", "b"], "ring should seat related seeds together"
+    pages = [("f", {"form"}, ""), ("p", {"provocation"}, ""), ("u", {"use"}, "")]
+    assert {t for t, _ in seeds(pages)} == {"f", "p"}, "a use is not a seed"
+    assert [t for t, _ in seeds(pages, {"form", "palette"})] == ["f"], "--kind should keep only those kinds"
     print("noise.py: all checks pass")
 
 
@@ -180,13 +208,18 @@ def main() -> int:
     ap.add_argument("--n", type=int, default=3)
     ap.add_argument("--drift", type=float, help="0.05 wanders gently, 0.5 roams. Leave out for dice.")
     ap.add_argument("--at", type=float, help="carry on a walk: pass the 'next at' from the last run")
+    ap.add_argument("--kind", help="only these seed kinds, e.g. form,palette for visual work")
     ap.add_argument("--test", action="store_true")
     a = ap.parse_args()
     if a.test:
         test()
         return 0
+    kinds = {k.strip() for k in a.kind.split(",")} & KINDS if a.kind else KINDS
+    if not kinds:
+        print(f"--kind must name one or more of: {', '.join(sorted(KINDS))}")
+        return 2
     pages = load_pages()
-    pool = seeds(pages) if a.pool == "seeds" else cards(pages)
+    pool = seeds(pages, kinds) if a.pool == "seeds" else cards(pages)
     if not pool:
         print(f"No {a.pool} found. " + ("Is this wiki connected to the Imagination Wiki?" if a.pool == "seeds"
               else f"The deck page '{DECK_TITLE}' was not found."))

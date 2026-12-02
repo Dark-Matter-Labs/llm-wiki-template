@@ -92,8 +92,8 @@ def main():
         with tempfile.TemporaryDirectory() as t:
             build(t, {"name": "reader", "role": "commons", "contributes_to": ["xco-team-wiki"],
                       "reads_from": ["rz-commons"]}, cached={"rz-commons": ["concept"]})
-            check("reads_from wins over contributes_to when both are set",
-                  cr.declared_commons() == ["rz-commons"], f"{cr.declared_commons()}")
+            check("it reports what it reads first, then where it contributes",
+                  cr.declared_commons() == ["rz-commons", "xco-team-wiki"], f"{cr.declared_commons()}")
     finally:
         sc.ROOT, sc.FEDERATION, sc.CACHE = saved
 

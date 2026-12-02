@@ -40,10 +40,13 @@ In plain-English terms, here is when each fires:
 | "what patterns are emerging", "meta patterns", "what haven't we named yet" | `patterns` |
 | "what's waiting for me", "what needs me", "anything outstanding" | `waiting` |
 | "ai detox", "make this sound human", "take the AI out of this" | `ai-detox` |
+| "copywriting critic", "fix the copy", "check the headings", "write the definition", and before writing any words a reader sees | `copywriting-critic` |
 | "dm style", "in our voice", "make this sound like DM" (Dm wikis only) | `dm-style-guide` |
 | "xCO voice", "in xCO's voice", "xCO tone" (and anything written for or as xCO) | `xco-voice` |
 | "did anything get lost", "check parity" — **and automatically on every rebuild** of an artifact with a countable record set | `.claude/reference/rebuild-parity.md` |
 | "do the call notes", "file my call notes", "here are the notes from the call" | `call-notes` |
+| "file this everywhere", "put this in my wiki and the team wiki" | `file-everywhere` |
+| "work through the list", "keep going", "just do what's next" | `work-through` |
 | "update the overview", "the overview is out of date" — and when lint names overview drift | `overview-refresh` |
 | "update my commitments", "that's done", "what am I on the hook for" | `my-commitments` |
 | "from now on…", "always…", "make that a rule", "what rules have I set" | `rulings` |

@@ -146,6 +146,18 @@ root = world()
 rc, out = run(root)
 check("9. a missing checks.yml fails", rc != 0 and "no .github/workflows/checks.yml" in out, out)
 
+# 10. --full also runs the multi-line steps; a failing one fails the run. Prateek, 30 Nov 2026.
+rc, out = run(world(), "--full")
+check("10. --full runs a multi-line step (the fixture's block calls a failing tool)",
+      rc != 0 and "FAIL  [block] python3 tools/never_runs.py" in out, out)
+broken = CHECKS.replace("      - name: Tool tests\n",
+                        "      - name: A failing block\n        run: |\n          echo first\n          exit 3\n\n"
+                        "      - name: Tool tests\n")
+rc, out = run(world(checks=broken), "--full")
+check("11. a failing multi-line step fails --full", rc != 0 and "FAIL  [block] echo first" in out, out)
+rc, out = run(world(checks=broken))
+check("12. without --full, multi-line steps are left alone", rc == 0, out)
+
 print()
 if failures:
     print(f"{len(failures)} failure(s): {', '.join(failures)}")

@@ -30,6 +30,10 @@ GROUPS = ["Add", "Ask and think", "Check", "Share", "Look back", "People", "Writ
 MENU = {
     "ingest": ("Add", "Add a source", "File a report, paper or transcript, and update every page it touches.",
                "Add this to the wiki: {x}", "Which document, link or text?"),
+    "file-everywhere": ("Add", "File a call everywhere", "Puts one call into every wiki it belongs in, one summary linked from the rest.",
+                        "File this call everywhere: {x}.", "Which call, and which wikis?"),
+    "work-through": ("Behind the scenes", "Work through the list", "Does what's waiting until something needs you, then asks once.",
+                     "Work through the list.", None),
     "call-notes": ("Add", "File call notes", "Files a week's project calls, with what was decided and who said yes to what.",
                    "Do the call notes for {x}.", "Which calls, or which week?"),
     "query": ("Ask and think", "Ask your wiki", "Answer a question from what the wiki holds, with its sources.",

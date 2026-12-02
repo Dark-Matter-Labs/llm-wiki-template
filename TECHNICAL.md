@@ -153,6 +153,10 @@ Which commons a wiki reads is `reads_from` in `design/federation.json`, falling 
 `contributes_to` when it's absent. A wiki can read without ever contributing, which is how a
 repository holding material that must not travel still sees what the group knows.
 
+A wiki can turn down a shared skill it has no use for: list its name under `declines_skills` in
+`design/federation.json`, for example `"declines_skills": ["onboard"]`. The weekly update then stops
+delivering it there. It stays shared everywhere else.
+
 `.commons/` is gitignored and never merged into `wiki/`. It is reference material: the `delta` and
 `gravity` skills measure against it, and tools/contribution_prompt.py uses it to suggest pages worth
 sharing. On a fresh checkout it is empty until the sync runs.
@@ -196,7 +200,7 @@ A failing check blocks the merge and never changes anything. Nothing is lost.
 
 ## Where the rules live
 
-- **`CLAUDE.md`**: this wiki's constitution. Page conventions, tiers, validation, hard rules.
+- **`CLAUDE.md`**: the rules Claude reads first in this wiki. Page conventions, tiers, validation, hard rules.
 - **`.claude/skills/`**: one folder per operation (`ingest`, `query`, `lint`, `contribute`, and the
   rest), each with the steps Claude follows.
 - **`.claude/rules/finishing.md`**: why Claude asks "Shall I merge this?" in the session rather than

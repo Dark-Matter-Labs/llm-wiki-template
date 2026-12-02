@@ -38,15 +38,23 @@ a failure and says so.
     python3 tools/gates.py            # run them, report, exit 1 on any failure
     python3 tools/gates.py --list     # print the commands, run nothing
     python3 tools/gates.py --check    # same as the default; for symmetry with every other gate
+    python3 tools/gates.py --full     # also run the multi-line steps, as GitHub does
+
+--full (asked for by Prateek, 30 November 2026). The default leaves out the multi-line steps: the
+history guard, grouped test runs and the test discovery loop. So a local pass could still fail on
+GitHub. --full runs each of those blocks with bash, from the repository's top, after the gates.
+The history guard compares with origin/main, as a proposal would, unless BASE is set.
 """
 from __future__ import annotations
 
 import argparse
+import os
 import pathlib
 import re
 import shlex
 import subprocess
 import sys
+import textwrap
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHECKS = ROOT / ".github" / "workflows" / "checks.yml"
@@ -68,6 +76,34 @@ def gate_commands(text: str) -> list[str]:
         if m:
             found.append(m.group(1))
     return found
+
+
+BLOCK_RE = re.compile(r"^(\s+)run:\s*\|\s*$")
+
+
+def block_commands(text: str) -> list[str]:
+    """The multi-line `run: |` blocks in a checks.yml, each as one shell script, in file order."""
+    lines, found = text.splitlines(), []
+    for i, line in enumerate(lines):
+        m = BLOCK_RE.match(line)
+        if not m:
+            continue
+        indent, body = len(m.group(1)), []
+        for nxt in lines[i + 1:]:
+            if nxt.strip() and len(nxt) - len(nxt.lstrip()) <= indent:
+                break
+            body.append(nxt)
+        found.append("\n".join(body).strip("\n"))
+    return [b for b in found if b.strip()]
+
+
+def run_block(script: str) -> tuple[bool, str]:
+    env = dict(os.environ)
+    env.setdefault("BASE", "origin/main")
+    env.setdefault("APPROVED", "false")
+    proc = subprocess.run(["bash", "-e", "-c", textwrap.dedent(script)], cwd=ROOT,
+                          capture_output=True, text=True, env=env)
+    return proc.returncode == 0, (proc.stdout + proc.stderr)
 
 
 def read_gates(path: pathlib.Path) -> list[str]:
@@ -96,13 +132,17 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--list", action="store_true", help="print the commands, run nothing")
     ap.add_argument("--check", action="store_true", help="run them (the default)")
+    ap.add_argument("--full", action="store_true", help="also run the multi-line steps")
     args = ap.parse_args()
 
     cmds = read_gates(CHECKS)
+    blocks = block_commands(CHECKS.read_text(encoding="utf-8")) if args.full else []
 
     if args.list:
         for c in cmds:
             print(c)
+        for b in blocks:
+            print("[block] " + b.strip().splitlines()[0])
         return 0
 
     print(f"{len(cmds)} gates, from {CHECKS.relative_to(ROOT)}")
@@ -116,13 +156,22 @@ def main() -> int:
             for line in out.strip().splitlines()[-12:]:
                 print(f"          {line}")
             failed.append(c)
+    for b in blocks:
+        name = "[block] " + b.strip().splitlines()[0].strip()
+        ok, out = run_block(b)
+        print(f"  {'ok  ' if ok else 'FAIL'}  {name}")
+        if not ok:
+            for line in out.strip().splitlines()[-12:]:
+                print(f"          {line}")
+            failed.append(name)
+    total = len(cmds) + len(blocks)
 
     if failed:
-        print(f"\n{len(failed)} of {len(cmds)} gates failed:")
+        print(f"\n{len(failed)} of {total} gates failed:")
         for c in failed:
             print(f"  - {c}")
         return 1
-    print(f"\nall {len(cmds)} gates pass")
+    print(f"\nall {total} gates pass")
     return 0
 
 

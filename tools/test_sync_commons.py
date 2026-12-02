@@ -28,13 +28,14 @@ def check(label, cond, detail=""):
         FAILED.append(label)
 
 
-def build(tmp, contributes_to=None, cached_cuts=None):
+def build(tmp, contributes_to=None, cached_cuts=None, reads_from=None):
     root = pathlib.Path(tmp)
     (root / "design").mkdir(parents=True, exist_ok=True)
     if contributes_to is not None:
-        (root / "design" / "federation.json").write_text(
-            json.dumps({"name": "a-wiki", "role": "spoke", "contributes_to": contributes_to}),
-            encoding="utf-8")
+        fed = {"name": "a-wiki", "role": "spoke", "contributes_to": contributes_to}
+        if reads_from is not None:
+            fed["reads_from"] = reads_from
+        (root / "design" / "federation.json").write_text(json.dumps(fed), encoding="utf-8")
     for name, n in (cached_cuts or {}).items():
         d = root / ".commons" / name / "export"
         d.mkdir(parents=True, exist_ok=True)
@@ -57,6 +58,22 @@ def main():
             check("an absent cache reads as absent, not as zero",
                   sc.cached("xco-team-wiki") is None,
                   "None and 0 mean different things: never fetched vs fetched and empty")
+
+        with tempfile.TemporaryDirectory() as t:
+            # gurden-llm-wiki, 23 Nov 2026: it shares to dm-llm-wiki without reading it, so the
+            # weekly refresh skipped Dm and the "could go to" list kept naming pages already there.
+            build(t, contributes_to=["xco-team-wiki", "dm-llm-wiki"],
+                  reads_from=["xco-team-wiki", "imagination-wiki"])
+            check("a wiki shared to is refreshed too, after the ones it reads, once each",
+                  sc.declared() == ["xco-team-wiki", "imagination-wiki", "dm-llm-wiki"], f"{sc.declared()}")
+
+        with tempfile.TemporaryDirectory() as t:
+            build(t, contributes_to=["xco-team-wiki"], reads_from=[])
+            check("an explicit empty reads_from still reads nothing", sc.declared() == [], f"{sc.declared()}")
+
+        with tempfile.TemporaryDirectory() as t:
+            build(t, contributes_to=[], reads_from=["ocean-studio-wiki"])
+            check("a wiki that only reads still reads", sc.declared() == ["ocean-studio-wiki"], f"{sc.declared()}")
 
         with tempfile.TemporaryDirectory() as t:
             build(t, contributes_to=["xco-team-wiki"], cached_cuts={"xco-team-wiki": 2})

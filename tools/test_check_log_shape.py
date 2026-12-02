@@ -117,6 +117,40 @@ def main():
         rc, out = run(root)
         check("blank lines before the heading are not a finding", rc == 0, out.strip()[-140:])
 
+    # Live wikis (design/bookkeeping.json exists) have the month index rebuilt after each save,
+    # so "a day file is missing from its index" is not a proposal's fault. "Lists an absent file" still is.
+    def live(root):
+        (pathlib.Path(root) / "design").mkdir(exist_ok=True)
+        (pathlib.Path(root) / "design" / "bookkeeping.json").write_text("{}", encoding="utf-8")
+
+    with tempfile.TemporaryDirectory() as t:
+        root = corpus(t, {"2026-09-21.md": GOOD}, month_index=True)
+        (root / "wiki" / "log" / "2026-09.md").write_text("# Log, 2026-09\n\n", encoding="utf-8")
+        rc, out = run(root)
+        check("not live: a day file missing from its index is caught", rc == 1, out.strip()[-160:])
+        live(root)
+        rc, out = run(root)
+        check("live: a day file missing from its index is not a finding", rc == 0, out.strip()[-160:])
+
+    with tempfile.TemporaryDirectory() as t:
+        root = corpus(t, {"2026-09-21.md": GOOD}, month_index=True)
+        (root / "wiki" / "log" / "2026-09.md").write_text(
+            "# Log, 2026-09\n\n- [2026-09-21](2026-09-21.md)\n- [2026-09-22](2026-09-22.md)\n", encoding="utf-8")
+        live(root)
+        rc, out = run(root)
+        check("live: an index listing an absent day file is still caught",
+              rc == 1 and "does not exist" in out, out.strip()[-160:])
+
+    # A live wiki's first proposal of a month adds a day file and cannot add the month index.
+    with tempfile.TemporaryDirectory() as t:
+        root = corpus(t, {"2026-12-01.md": GOOD.replace("2026-09-21", "2026-12-01")}, month_index=True)
+        rc, out = run(root)
+        check("not live: a day file whose month index is absent is caught", rc == 1 and "index missing" in out,
+              out.strip()[-160:])
+        live(root)
+        rc, out = run(root)
+        check("live: a day file whose month index is absent passes", rc == 0, out.strip()[-160:])
+
     print()
     if FAILED:
         print(f"{len(FAILED)} failed: {', '.join(FAILED)}")
