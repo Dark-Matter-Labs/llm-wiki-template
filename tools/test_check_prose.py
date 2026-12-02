@@ -21,6 +21,15 @@ import check_prose as C  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 
+#: Probe words for the "what is prose" tests. The banned-words check is gone (2 Dec 2026), but
+#: prose() still decides what the X-not-Y rule reads, so these words show what it kept.
+PROBE = re.compile(r"\b(robust|landscape|leverage|comprehensive|tapestry|synergy|leveraging"
+                   r"|ecosystem)\b", re.I)
+
+
+def words(text, router=False):
+    return len(PROBE.findall(C.prose(text, router)))
+
 
 def offenders(out: str) -> str:
     """The lines of a --check run that say which file rose and by what, joined onto one line."""
@@ -66,34 +75,34 @@ def main():
 
     # --- what must never be counted ------------------------------------------------------
     check("a page title is a name, not prose",
-          C.count("See [[Computational Landscape Adaptation Facility]] for that.")["words"] == 0)
+          words("See [[Computational Landscape Adaptation Facility]] for that.") == 0)
     check("a fenced code block is not prose",
-          C.count("text\n```\nleverage robust\n```\n")["words"] == 0)
-    check("inline code is not prose", C.count("run `leverage --robust` now")["words"] == 0)
-    check("a URL is not prose", C.count("see https://x.test/robust-landscape here")["words"] == 0)
+          words("text\n```\nleverage robust\n```\n") == 0)
+    check("inline code is not prose", words("run `leverage --robust` now") == 0)
+    check("a URL is not prose", words("see https://x.test/robust-landscape here") == 0)
     check("a quotation is somebody else's words",
-          C.count("> This is a robust, comprehensive tapestry.\n")["words"] == 0)
+          words("> This is a robust, comprehensive tapestry.\n") == 0)
     # Quoted words inside a sentence are somebody else's words too. Until 2026-10-06 only the
     # blockquote above was excluded, though the module said quotations were; a quoted document
     # title in a table cell failed georgia-llm-wiki's ratchet.
     check("a quoted title in a sentence is not prose",
-          C.count('The pack is titled "Legal Risk vs Ecosystem Harm" in full.')["words"] == 0)
+          words('The pack is titled "Legal Risk vs Ecosystem Harm" in full.') == 0)
     check("...nor in curly quotes",
-          C.count("The pack is titled \u201cLegal Risk vs Ecosystem Harm\u201d in full.")["words"] == 0)
+          words("The pack is titled \u201cLegal Risk vs Ecosystem Harm\u201d in full.") == 0)
     check("...nor in a table cell",
-          C.count('| Trustee pack | framed as "Legal Risk vs Ecosystem Harm" (raw/x.md) | Draft |')["words"] == 0)
+          words('| Trustee pack | framed as "Legal Risk vs Ecosystem Harm" (raw/x.md) | Draft |') == 0)
     check("...nor when the quote wraps onto the next line",
-          C.count('The pack is titled "Legal Risk vs\nEcosystem Harm" in full.')["words"] == 0)
+          words('The pack is titled "Legal Risk vs\nEcosystem Harm" in full.') == 0)
     check("a dash inside a quotation is the speaker's",
           C.sentences('He said "now \u2014 or later" and left.').count("\u2014") == 0)
     check("words just outside a quotation still count",
-          C.count('A robust plan sits beside "a quoted line".')["words"] == 1)
+          words('A robust plan sits beside "a quoted line".') == 1)
     check("an apostrophe does not open a quotation",
-          C.count("Indy's robust plan isn't finished.")["words"] == 1)
+          words("Indy's robust plan isn't finished.") == 1)
     check("a lone inch mark does not hide the rest of the line",
-          C.count('A 12" screen is robust.')["words"] == 1)
+          words('A 12" screen is robust.') == 1)
     check("frontmatter is not prose",
-          C.count("---\ntags: [robust, landscape]\n---\n\nplain text\n")["words"] == 0)
+          words("---\ntags: [robust, landscape]\n---\n\nplain text\n") == 0)
     # A catalogue row is navigation, and its em dash is a separator rather than a sentence.
     # Added 2026-09-15: filing six commitment pages raised the router's em dash count by six,
     # and the alternatives were baselining a debt nobody incurred or writing catalogue rows in
@@ -108,7 +117,7 @@ def main():
     check("an ordinary bullet is still prose",
           C.sentences("- This is a robust sentence — with an em dash.\n").count("\u2014") == 1)
     check("...and its banned words still count",
-          C.count("- This is a robust sentence.\n")["words"] == 1)
+          words("- This is a robust sentence.\n") == 1)
     check("a link row that is not a page title is still prose",
           C.sentences("- [a thing](https://x.test) — robust and comprehensive\n").count("\u2014") == 1)
 
@@ -131,7 +140,7 @@ def main():
     check("a bulleted sentence that merely begins with a link is still prose",
           C.sentences("- **[A Title](a-title.md)** is a robust thing — really\n").count("\u2014") == 1)
     check("...and its banned words still count",
-          C.count("- [A Title](a-title.md) is robust and comprehensive.\n")["words"] == 2)
+          words("- [A Title](a-title.md) is robust and comprehensive.\n") == 2)
 
     # MUTATION. Put the old pattern back and the markdown-link row must be counted again. If it
     # still passes, the three checks above are decorative.
@@ -161,7 +170,7 @@ def main():
     check("a wrapped sentence that merely begins with a link is still prose",
           C.sentences("- **[A Title](a.md)** is a robust thing\n  — really\n", router=True).count("\u2014") == 1)
     check("...and its banned words still count",
-          C.count("- **[A Title](a.md)** is a robust thing\n  — really\n", router=True)["words"] == 1)
+          words("- **[A Title](a.md)** is a robust thing\n  — really\n", router=True) == 1)
     check("the next bullet after a wrapped row is read again",
           C.sentences("- [[P]] — row\n  continues\n- A robust sentence — here.\n", router=True).count("\u2014") == 1)
     check("...and so is the next unindented line",
@@ -171,7 +180,7 @@ def main():
     check("a wrapped bullet that opens with a page link but has no separator stays prose",
           C.sentences("- [[P]] is about\n  a robust landscape — here\n", router=True).count("\u2014") == 1)
     check("...and its banned words still count",
-          C.count("- [[P]] is about\n  a robust landscape — here\n", router=True)["words"] == 2)
+          words("- [[P]] is about\n  a robust landscape — here\n", router=True) == 2)
     check("a wrapped row pointing outside the wiki is still prose",
           C.sentences("- [a thing](https://x.test) —\n  robust — and more\n", router=True).count("\u2014") == 2)
     # Only in the router. Elsewhere a page-link bullet is usually a see-also list, and the lines
@@ -189,16 +198,15 @@ def main():
     check("...and an X-not-Y shape in a heading is not counted either",
           C.count("## This isn't just a rule, it's a paradigm\n")["xnoty"] == 0)
     # The guards. Headings are exempt from the SENTENCE rules only.
-    check("a banned word in a heading is still counted",
-          C.count("## Leveraging Robust Synergy\n")["words"] == 3,
-          "bad writing is bad wherever it sits")
+    check("a heading is still prose for prose()",
+          words("## Leveraging Robust Synergy\n") == 3)
     check("an em dash in the body is still counted",
           C.sentences("# A heading\n\nA sentence — with a dash.\n").count("\u2014") == 1)
     check("a hash inside a line is not a heading",
           C.sentences("The tag #hashtag — in prose.\n").count("\u2014") == 1)
     # ...but the same words in the body ARE counted, or the exclusions above would be a hole.
     check("the same words in the body are counted",
-          C.count("This is a robust and comprehensive tapestry.")["words"] == 3)
+          words("This is a robust and comprehensive tapestry.") == 3)
     check("an em dash in the body is counted",
           C.sentences("a sentence — with a dash").count("\u2014") == 1)
 
@@ -208,15 +216,17 @@ def main():
     risen, appeared, fallen = C.compare(same, base)
     check("no change is not a failure", not risen and not appeared)
 
-    worse = {"wiki/a.md": {"words": 4, "phrases": 0, "xnoty": 1, "emdash": 10}}
+    worse = {"wiki/a.md": {"words": 3, "phrases": 0, "xnoty": 2, "emdash": 10}}
     risen, appeared, _ = C.compare(worse, base)
-    check("a rise is caught", len(risen) == 1 and "words" in risen[0][1])
+    check("a rise is caught", len(risen) == 1 and "xnoty" in risen[0][1])
+    check("a rise in the old words count is ignored",
+          not C.compare({"wiki/a.md": {"words": 9, "phrases": 0, "xnoty": 1}}, base)[0])
 
     better = {"wiki/a.md": {"words": 1, "phrases": 0, "xnoty": 0, "emdash": 4}}
     risen, appeared, fallen = C.compare(better, base)
     check("a fall is never a failure", not risen and not appeared and fallen == ["wiki/a.md"])
 
-    fresh = dict(base, **{"wiki/new.md": {"words": 1, "phrases": 0, "xnoty": 0, "emdash": 0}})
+    fresh = dict(base, **{"wiki/new.md": {"xnoty": 1}})
     risen, appeared, _ = C.compare(fresh, base)
     check("a new file with findings is caught", [p for p, _ in appeared] == ["wiki/new.md"])
 

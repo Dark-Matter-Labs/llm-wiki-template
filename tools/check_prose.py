@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """check_prose.py — the mechanical half of `ai-detox`, as a ratchet.
 
-The `ai-detox` skill is the judgement. This is the part a script can settle: the banned words,
-the X-not-Y construction. (The em dash was checked too, until the rule was dropped on 20 October 2026 at Gurden's word: it caused more failed checks than it prevented.) It exists because a rule nobody checks is a rule that
+The `ai-detox` skill is the judgement. This is the part a script can settle: the X-not-Y
+construction. (Banned words were checked too, until 2 December 2026, at Prateek's request.) (The em dash was checked too, until the rule was dropped on 20 October 2026 at Gurden's word: it caused more failed checks than it prevented.) It exists because a rule nobody checks is a rule that
 decays, and this house already learned that twice today, with the house spellings and with the
 onboarding docs.
 
@@ -52,27 +52,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCAN = ROOT / "wiki"
 BASELINE = ROOT / "tools" / "prose-baseline.json"
 
-#: House list plus the additions from `ai-writing-detox`. "landscape" is here for its abstract
-#: use; the carve-out for land is in the skill and cannot be made by a regex, so a page about
-#: hillsides carries its count in the baseline and that is the honest outcome.
-BANNED_WORDS = (
-    "delve realm tapestry testament underscore showcase holistic nuanced multifaceted "
-    "transformative game-changer unpack elevate crucial pivotal robust seamless leverage "
-    "leveraging landscape utilize comprehensive cutting-edge synergy paradigm empower "
-    "innovative sophisticated ecosystem"
-).split()
-
-BANNED_PHRASES = [
-    "here's the thing", "hope this helps", "at the end of the day", "in today's world",
-    "let's dive in", "let's delve", "the reality is", "simply put",
-    "it's important to note", "it's worth mentioning", "it goes without saying",
-    "as we all know", "without further ado", "in this article, we will",
-    "to be fair", "to be honest", "when it comes to", "in terms of",
-    "moving forward", "going forward", "at this point in time", "due to the fact that",
-]
-
-WORD_RE = re.compile(r"\b(" + "|".join(re.escape(w) for w in BANNED_WORDS) + r")\b", re.I)
-PHRASE_RE = re.compile("|".join(re.escape(p) for p in BANNED_PHRASES), re.I)
+#: The banned-words and banned-phrases lists were checked here until 2 December 2026. Prateek asked for
+#: the check to go: a word list flags ordinary English ("landscape" for land, "robust" in a quote it
+#: missed) and fails changes nobody thinks are wrong. The `ai-detox` skill still names the words, as a
+#: judgement a person makes. Old baselines still carry "words" and "phrases" counts, and nothing reads them.
 
 #: "is not just X, it's Y" and its relatives. `ai-writing-detox` calls this the dominant
 #: 2025-2026 ChatGPT and Claude signature, which is why it is checked rather than trusted.
@@ -92,7 +75,7 @@ XNOTY_RE = re.compile(
 
 #: The em dash was a fourth category until 20 October 2026. Gurden dropped the rule: it failed far more
 #: changes than it improved. Old baselines still carry an "emdash" count, and nothing reads it.
-CATEGORIES = ("words", "phrases", "xnoty")
+CATEGORIES = ("xnoty",)
 
 #: `- [[Page Title]] — one line about it`, the house catalogue row. A separator, not a
 #: sentence. Anchored at the start so a bulleted sentence in ordinary prose still counts.
@@ -218,18 +201,12 @@ def sentences(text: str, router: bool = False) -> str:
     day file failed the ratchet on its own template, one em dash, forever. A gate that fires on
     the act of starting a page teaches people to baseline, which is how a gate dies.
 
-    Banned words and phrases are still counted in headings, deliberately. "Leveraging Robust
-    Synergy" is bad writing wherever it sits, and nothing about a heading excuses it.
     """
     return "\n".join(l for l in prose(text, router).splitlines() if not HEADING.match(l))
 
 
 def count(text: str, router: bool = False) -> dict:
-    t = prose(text, router)
-    s = sentences(text, router)
-    return {"words": len(WORD_RE.findall(t)),
-            "phrases": len(PHRASE_RE.findall(t)),
-            "xnoty": len(XNOTY_RE.findall(s))}
+    return {"xnoty": len(XNOTY_RE.findall(sentences(text, router)))}
 
 
 #: Catalogues, not prose. `ai-detox` names index shelves explicitly among the reference

@@ -147,8 +147,9 @@ information, or only sound impressive?
 
 ## The automated half
 
-`python3 tools/check_prose.py` settles what a script can settle: the banned words, the banned
-phrases and the X-not-Y construction. (It counted em dashes too, until 20 October 2026.) It runs in
+`python3 tools/check_prose.py` settles what a script can settle: the X-not-Y construction. (It counted
+em dashes until 20 October 2026, and banned words and phrases until 2 December 2026, when Prateek asked
+for that check to go. The word lists above are still the judgement; no check fails on them.) It runs in
 CI as a **ratchet**, because hundreds of files already carry findings. A file's count may fall and may
 never rise, and a new file starts at zero. Recovered or imported work is recorded deliberately
 with `--update-baseline --reason '...'`.
