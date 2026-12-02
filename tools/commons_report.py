@@ -34,7 +34,7 @@ import sync_commons  # noqa: E402
 
 
 def declared_commons():
-    """The commons this wiki READS: `reads_from`, falling back to `contributes_to`.
+    """The commons this wiki reads, then those it contributes to (sync_commons.declared()).
 
     One rule, owned by sync_commons.declared(), so the report and the fetch cannot disagree about
     the same wiki. Until 2026-09-24 this asked contribute.py which commons the wiki *contributes*

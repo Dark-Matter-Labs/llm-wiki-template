@@ -47,7 +47,8 @@
     "llm-wiki-template"
   ],
   "external_members": [
-    "pj-wiki"
+    "pj-wiki",
+    "power-project-ext-wiki"
   ],
   "shared": [
     "AGENTS.md",
@@ -122,7 +123,6 @@
     "tools/test_check_noindex.py",
     "tools/sync_log_index.py",
     ".claude/skills/gravity/compute_gravity.py",
-    "tools/make_social_card.py",
     ".claude/skills/brief/SKILL.md",
     ".claude/skills/ingest/SKILL.md",
     ".claude/skills/lint/SKILL.md",
@@ -283,7 +283,10 @@
     "design/lens/vendor/purify.min.js",
     "tools/validation_sweep.py",
     "tools/test_validation_sweep.py",
-    ".claude/skills/validation/SKILL.md"
+    ".claude/skills/validation/SKILL.md",
+    ".claude/skills/copywriting-critic/SKILL.md",
+    "tools/check_titles.py",
+    "tools/test_check_titles.py"
   ],
   "generated": "docs/assets/xco-tokens.css"
 }

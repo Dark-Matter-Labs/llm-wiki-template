@@ -19,12 +19,20 @@ import shlex
 import subprocess
 import sys
 
-PUSH_RE = re.compile(r"(^|[;&|]\s*|\s)git(\s+-C\s+\S+)?\s+push\b")
+#: git, then any `-C <dir>` or `-c key=value` options, then push. Prateek found `git -c k=v push` slipped past.
+PUSH_RE = re.compile(r"(^|[;&|]\s*|\s)git((\s+-C\s+\S+)|(\s+-c\s+\S+))*\s+push\b")
+#: A write to a repository's files or branches through the API, e.g. `gh api -X PUT repos/o/r/contents/f`.
+API_WRITE_RE = re.compile(r"\bgh\s+api\b(?=.*(/contents/|/git/(refs|commits|trees|blobs)))"
+                          r"(?=.*(\s(-X|--method)\s*(PUT|POST|PATCH)|\s-[fF]\s|\s--(raw-)?field\s|\s--input\s))")
 
 
 def pushed_repo(command, cwd):
     """The directory whose repository the command pushes, or None if it is not a git push."""
     for part in re.split(r"&&|;|\|\|", command):
+        if API_WRITE_RE.search(part):
+            # shortcut: an API write runs the checks of the repository the chat is in, which is
+            # nearly always the one being written; map owner/repo to a checkout if that ever misleads.
+            return cwd
         if not PUSH_RE.search(part):
             continue
         if "--delete" in part or re.search(r"\spush\s+\S+\s+:\S", part):

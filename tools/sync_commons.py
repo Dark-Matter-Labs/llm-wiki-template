@@ -69,7 +69,7 @@ def owner() -> "str | None":
 
 
 def declared() -> "list[str]":
-    """The commons this wiki READS.
+    """The commons this wiki READS, plus those it contributes to.
 
     `reads_from` when it is present, `contributes_to` when it is not. The two used to be one
     field, which meant declaring that a wiki may read a commons silently also declared that it
@@ -80,6 +80,11 @@ def declared() -> "list[str]":
 
     Falling back keeps every wiki written before this honest: where a wiki genuinely does both,
     one field still says so.
+
+    A commons this wiki contributes to is fetched as well, after the ones it reads. Reading
+    where you already propose pages opens nothing new, and without that copy the waiting list
+    and contribute.py's collision check work from a stale picture of what is already there
+    (gurden-llm-wiki shared to dm-llm-wiki without reading it, 23 Nov 2026).
     """
     if not FEDERATION.exists():
         return []
@@ -87,9 +92,10 @@ def declared() -> "list[str]":
         fed = json.loads(FEDERATION.read_text(encoding="utf-8"))
     except ValueError:
         return []
-    if "reads_from" in fed:
-        return list(fed.get("reads_from") or [])
-    return list(fed.get("contributes_to") or [])
+    if "reads_from" in fed and not fed["reads_from"]:
+        return []   # an explicit empty `reads_from` means: read nothing, not even where it contributes
+    reads = list(fed.get("reads_from") or [])
+    return list(dict.fromkeys(reads + list(fed.get("contributes_to") or [])))
 
 
 def cached(name: str) -> "int | None":

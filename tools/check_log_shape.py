@@ -17,7 +17,8 @@ Checks:
   2. Every entry in a day file carries that day's date — an entry dated 08-11 sitting in
      2026-08-12.md is how chronology quietly rots, which is what the split found in the
      old monthly file (five out-of-order points).
-  3. Every day file is listed in its month index, and every listed day file exists.
+  3. Every day file is listed in its month index (skipped in a live wiki, where the index is
+     rebuilt after each save), and every listed day file exists.
   4. Every day file opens with a level-1 heading carrying its own date. A union merge
      keeps every entry and can still drop the heading, and every other check passes on
      the result. Three heading wordings are in use and all are accepted; what is checked
@@ -55,6 +56,8 @@ def _pre_split_months():
 
 
 PRE_SPLIT_MONTHS = _pre_split_months()
+# Live = design/bookkeeping.json exists. Existence only: a broken config must not crash this tool.
+LIVE = (LOG.parent.parent / "design" / "bookkeeping.json").exists()
 
 MONTH = re.compile(r"^\d{4}-\d{2}\.md$")
 DAY = re.compile(r"^(\d{4}-\d{2}-\d{2})\.md$")
@@ -134,10 +137,13 @@ def main() -> int:
     for month, days in sorted(day_files.items()):
         index = LOG / f"{month}.md"
         if not index.exists():
+            if LIVE:  # a live wiki's first proposal of a month cannot hold the index it must not write
+                continue
             findings.append(f"wiki/log/{month}.md: month index missing for {len(days)} day file(s)")
             continue
         listed = set(re.findall(r"\((\d{4}-\d{2}-\d{2})\.md\)", index.read_text()))
-        for missing in sorted(set(days) - listed):
+        # Live wikis rebuild the index after each save, so a missing row is not a proposal's fault.
+        for missing in ([] if LIVE else sorted(set(days) - listed)):
             findings.append(f"wiki/log/{month}.md: {missing}.md exists but is not listed in the index")
         for phantom in sorted(listed - set(days)):
             findings.append(f"wiki/log/{month}.md: lists {phantom}.md, which does not exist")

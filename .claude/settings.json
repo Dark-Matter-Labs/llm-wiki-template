@@ -5,6 +5,12 @@
   "permissions": {
     "allow": [
       "WebFetch(domain:dark-matter-labs.github.io)"
+    ],
+    "ask": [
+      "mcp__Notion__notion-delete-pages",
+      "mcp__Notion__notion-delete-databases",
+      "mcp__notion__notion-delete-pages",
+      "mcp__notion__notion-delete-databases"
     ]
   },
   "hooks": {

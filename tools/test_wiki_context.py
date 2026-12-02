@@ -112,6 +112,26 @@ def main():
 
     with tempfile.TemporaryDirectory() as t:
         root = repo(t, {"name": "w", "role": "spoke", "contributes_to": ["c"]})
+        check("not live: the block says CI checks it is current", "CI checks it is current" in wc.render())
+        (root / "design" / "bookkeeping.json").write_text("{}", encoding="utf-8")
+        b = wc.render()
+        check("live: the block says it is rebuilt after each save (case-insensitive)",
+              "rebuilt after each save" in b.lower() and "CI checks it is current" not in b)
+
+    with tempfile.TemporaryDirectory() as t:
+        root = repo(t, {"name": "w", "role": "spoke", "contributes_to": ["c"]})
+        before = (root / "CLAUDE.md").read_text()
+        wc.main([])
+        check("not live: a plain run writes the block", (root / "CLAUDE.md").read_text() != before)
+        (root / "CLAUDE.md").write_text(before, encoding="utf-8")
+        (root / "design" / "bookkeeping.json").write_text("{}", encoding="utf-8")
+        wc.main([])
+        check("live: a plain run writes nothing", (root / "CLAUDE.md").read_text() == before)
+        check("live: --rebuild writes", wc.main(["--rebuild"]) == 0 and (root / "CLAUDE.md").read_text() != before)
+        check("live line has no semicolon", ";" not in wc.render().split("\n")[3], wc.render().split("\n")[3])
+
+    with tempfile.TemporaryDirectory() as t:
+        root = repo(t, {"name": "w", "role": "spoke", "contributes_to": ["c"]})
         before = (root / "CLAUDE.md").read_text()
         check("--check fails when the block is absent", wc.main(["--check"]) == 1)
         check("and --check changes nothing", (root / "CLAUDE.md").read_text() == before)

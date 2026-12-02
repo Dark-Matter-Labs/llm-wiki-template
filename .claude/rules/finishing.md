@@ -8,6 +8,8 @@
    One question. Merge on a yes.
 4. If the answer is no, or there is no answer, leave it. Never send the owner to github.com to merge.
 
+**Where this wiki has `.claude/rules/save-first.md`, that rule replaces step 3** for the saves it covers.
+
 **In a commons (`role: commons`), propose and stop.** A second person approves there; `contribute.py` exists for it.
 
 **Open the session with what is already waiting:** run `python3 tools/waiting.py` before new work and say what it found.

@@ -35,7 +35,10 @@ from the centre. Write it so it stands on its own for someone who has not been i
 
 5. **Optionally file it** as `wiki/briefs/<date>-brief.md` if a record is wanted. Ask. If filed,
    give it `visibility: private` in a personal wiki, or `internal` in a commons so the other
-   members can read it. Add it to the index and log it in today's day file.
+   members can read it. Log it in today's day file.
+   - **In a live wiki** (`design/bookkeeping.json` exists), do not edit the index. Give it a one-line `description`.
+     Set `shelf: briefs` if `design/bookkeeping.json` has that region. The catalogue rebuilds itself after the save.
+   - **Otherwise,** add it to the index.
 
 ## Rules
 - This is a read-and-synthesise pass. Don't ingest or restructure here.

@@ -6,8 +6,10 @@ checks were generated files nobody regenerated.
 
 Before you push a draft:
 
-1. Run `python3 tools/wiki_context.py` and `python3 tools/sync_log_index.py`.
-2. Run `python3 tools/sync_index_counts.py` if this wiki has it.
+1. Skip this step when `design/bookkeeping.json` exists: the catalogue, log index and context rebuild after the save.
+   Otherwise run `python3 tools/wiki_context.py` and `python3 tools/sync_log_index.py`.
+2. Skip this step when `design/bookkeeping.json` exists.
+   Otherwise run `python3 tools/sync_index_counts.py` if this wiki has it.
 3. Run `python3 tools/gates.py`. It runs this wiki's own checks here, for free.
 4. Fix what it reports, then commit all of the work.
 5. Push once, and open the proposal.
