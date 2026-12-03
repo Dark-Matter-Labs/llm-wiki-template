@@ -3,6 +3,7 @@
 
 import json
 import pathlib
+import subprocess
 import sys
 import tempfile
 
@@ -34,6 +35,35 @@ def main() -> int:
         check("an oversized skill is reported by name", any("big skill" in p for p in B.problems(m3, b)))
         check("an index budget is ignored until a wiki sets one", B.problems(dict(m, index_router=10**6), b) == [])
         check("an index over its budget is reported", any("index.md" in p for p in B.problems(dict(m, index_router=9001), dict(b, index_router=9000))))
+    with tempfile.TemporaryDirectory() as t:
+        root = pathlib.Path(t)
+        git = lambda *a: subprocess.run(["git", "-C", t, "-c", "user.name=t", "-c", "user.email=t@t", *a],
+                                        capture_output=True, text=True, check=True)
+        git("init", "-q", "-b", "main")
+        (root / "docs").mkdir()
+        (root / "docs" / "old-big.html").write_bytes(b"x" * 2000)
+        git("add", "-A"); git("commit", "-q", "-m", "base")
+        git("checkout", "-q", "-b", "proposal")
+        (root / "docs" / "new-big.html").write_bytes(b"y" * 3000)
+        (root / "docs" / "locked.html").write_bytes(b"<script>crypto.subtle.decrypt</script>" + b"z" * 300000)
+        (root / "wiki").mkdir()
+        (root / "wiki" / "status.md").write_text("s" * 500)
+        git("add", "-A"); git("commit", "-q", "-m", "change")
+        names = B.changed_files(root, base="main")
+        check("only files the proposal adds or changes are listed", names == ["docs/locked.html", "docs/new-big.html", "wiki/status.md"])
+        small = {"file_max": 2500}
+        found = B.file_problems(root, names, small)
+        check("a new file over the limit is reported", any("new-big.html" in p for p in found))
+        check("an unchanged big file is not reported", not any("old-big.html" in p for p in found))
+        check("an encrypted page under docs/ is reported", any("locked.html is an encrypted page" in p for p in
+              B.file_problems(root, names, {})))
+        check("an allowed large file passes", not any("new-big.html" in p for p in
+              B.file_problems(root, names, dict(small, large_files_allowed=["docs/new-big.html"]))))
+        check("a file budget is ignored until a wiki sets one", not any("status.md" in p for p in found))
+        check("a file over its own budget is reported", any("status.md" in p for p in
+              B.file_problems(root, [], {"files": {"wiki/status.md": 400}})))
+        git("checkout", "-q", "main")
+        check("on main itself nothing is judged", B.changed_files(root, base="main") == [])
     for f in fails:
         print(f"  FAIL {f}")
     print(f"{len(fails)} check(s) failed" if fails else "all checks passed")

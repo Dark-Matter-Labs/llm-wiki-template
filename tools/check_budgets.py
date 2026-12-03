@@ -14,6 +14,15 @@ nothing stopped it growing back. Two numbers matter:
   the agent reads at the start of each session whether or not the skill is used;
 - **one skill's body**: the largest SKILL.md, read in full whenever that skill runs.
 
+Two more guards, added 3 December 2026 after one wiki stored 1.43 GB of history from a single page:
+
+- **a file a proposal adds or changes** may be at most `file_max` bytes (default 5 MB), unless it is listed in
+  `large_files_allowed`. Git keeps every version of a file for ever, so a big file that changes often grows the
+  wiki by its full size each time. Files already in the wiki are not checked until a proposal changes them.
+- **an encrypted page** (one that decrypts in the browser) may not be added or changed under `docs/`. Encrypted
+  text does not compress, so each saved version costs its full size. Build it when the site deploys instead.
+- **`files`**, optional: a byte budget for any one file every session must read, such as `wiki/status.md`.
+
 The budgets live in `design/budgets.json`, one per wiki, because each wiki's CLAUDE.md is its own. A budget is
 raised on purpose, by editing that file in a proposed change that says why, never by the tool.
 """
@@ -21,8 +30,10 @@ raised on purpose, by editing that file in a proposed change that says why, neve
 import argparse
 import json
 import math
+import os
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -30,6 +41,9 @@ BUDGETS = "design/budgets.json"
 HEADROOM = 1.15
 SKILL_FLOOR = 30000
 DESC = re.compile(r"\A---\n(.*?)\n---", re.S)
+FILE_MAX = 5 * 1024 * 1024
+ENCRYPTED = re.compile(rb"crypto\.subtle\.decrypt|staticrypt|CryptoJS\.AES\.decrypt")
+ENCRYPTED_MIN = 200 * 1024   # a small locked page is cheap; the guard is for the big ones
 
 
 def description_bytes(skill_md: str) -> int:
@@ -57,6 +71,44 @@ def measure(root: pathlib.Path = ROOT) -> dict:
         "largest_skill_name": biggest.parent.name if biggest else "",
         "index_router": size(root / "wiki" / "index.md"),
     }
+
+
+def changed_files(root: pathlib.Path = ROOT, base: str | None = None) -> list:
+    """Paths a proposal adds or changes against its base: BASE, else origin/<GITHUB_BASE_REF>, else origin/main.
+
+    On main itself the merge base is HEAD, so nothing is listed: the guards judge proposals, not history."""
+    base = base or os.environ.get("BASE") or ("origin/" + os.environ["GITHUB_BASE_REF"]
+                                              if os.environ.get("GITHUB_BASE_REF") else "origin/main")
+    run = lambda *a: subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True)
+    mb = run("merge-base", base, "HEAD")
+    if mb.returncode != 0:
+        return []
+    names = run("diff", "--name-only", "--diff-filter=AM", mb.stdout.strip()).stdout.splitlines()
+    names += run("ls-files", "--others", "--exclude-standard").stdout.splitlines()  # new, not yet committed
+    return sorted(set(n for n in names if (root / n).is_file()))
+
+
+def file_problems(root: pathlib.Path, names: list, b: dict) -> list:
+    out, limit = [], int(b.get("file_max", FILE_MAX))
+    allowed = set(b.get("large_files_allowed", []))
+    for n in names:
+        if n in allowed:
+            continue
+        size = (root / n).stat().st_size
+        if size > limit:
+            out.append(f"{n} is {size / 1048576:.1f} MB, over the {limit / 1048576:.0f} MB limit for one file. "
+                       "Git keeps every version, so link large images or data as separate files, keep them outside "
+                       "the wiki, or list the file in large_files_allowed with a reason")
+        elif n.startswith("docs/") and n.endswith(".html") and size >= ENCRYPTED_MIN \
+                and ENCRYPTED.search((root / n).read_bytes()):
+            out.append(f"{n} is an encrypted page ({size / 1048576:.1f} MB). Encrypted text does not compress, so every "
+                       "saved version costs its full size. Lock it when the site deploys instead of saving it here")
+    for n, cap in b.get("files", {}).items():
+        p = root / n
+        if p.exists() and p.stat().st_size > cap:
+            out.append(f"{n} is {p.stat().st_size:,} bytes, over its budget of {cap:,}. Every session reads it, "
+                       "so move older material to its own page")
+    return out
 
 
 def ceil_to(n: float, step: int = 1000) -> int:
@@ -102,7 +154,7 @@ def main(argv=None) -> int:
         print(f"no {BUDGETS} yet; run with --init to record today's sizes with headroom.")
         return 1 if a.check else 0
     b = json.loads(path.read_text(encoding="utf-8"))
-    found = problems(m, b)
+    found = problems(m, b) + file_problems(ROOT, changed_files(), b)
     print(f"budgets — always loaded {m['always_loaded']:,} of {b['always_loaded']:,} bytes; "
           f"largest skill {m['largest_skill_name']} {m['largest_skill']:,} of {b['skill_body_max']:,}"
           + (f"; index {m['index_router']:,} of {b['index_router']:,}" if "index_router" in b else ""))
