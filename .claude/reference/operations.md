@@ -26,7 +26,7 @@ In plain-English terms, here is when each fires:
 | "run the weekly reflection", "what deviated this week" (by hand — the Friday job was deleted 2026-09-18) | `reflect` |
 | "how am I using this", "metacognition", "usage patterns" | `metacognition` |
 | "what's the gravity / trajectory of the repo", "where does this sit relative to the repo" | `gravity` |
-| "make that a skill", "learn this pattern" (asks you to verify before creating) | `learn` |
+| "make that a skill", "learn this pattern" (asks you to verify before creating) | `make-skill` |
 | "run a delta", "measure this against the wiki", "where does this sit / move us", "diff this paper against our position" | `delta` |
 | "share this with the team", "contribute this", "propose this to the commons" | `contribute` |
 | "share this with Michelle", "send this page to <person>" (one person's own wiki, private) | `contribute`, with `--to-person` |

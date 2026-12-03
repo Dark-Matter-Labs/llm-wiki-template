@@ -88,7 +88,7 @@ nothing to install.
 | `reflect`        | Weekly reflector    | Writes the Friday reflection: how the thinking deviated, signals, corrections. |
 | `metacognition`  | Coach               | Names how you actually work with the tool and where the loop costs you. |
 | `gravity`        | Cartographer        | Where the corpus's centre of mass sits, and which way it's moving. |
-| `learn`          | Apprentice          | Turns a recurring pattern into a new skill — after you confirm it. |
+| `make-skill`     | Apprentice          | Turns a recurring pattern into a new skill — after you confirm it. |
 | `delta`          | Surveyor            | Measures an incoming document against the wiki's position — agrees, extends, diverges, or contradicts. Informs; never auto-merges. |
 | `crm`            | Relationship keeper | Contacts, accounts, and a dated interaction log. **Always private.** |
 

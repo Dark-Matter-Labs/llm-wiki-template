@@ -138,7 +138,7 @@
     ".claude/skills/office-hours/SKILL.md",
     ".claude/skills/reflect/SKILL.md",
     ".claude/skills/metacognition/SKILL.md",
-    ".claude/skills/learn/SKILL.md",
+    ".claude/skills/make-skill/SKILL.md",
     ".claude/skills/notion-sync/SKILL.md",
     ".claude/skills/inquiry/SKILL.md",
     "tools/check_skill_links.py",

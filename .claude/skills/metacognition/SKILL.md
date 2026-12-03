@@ -32,8 +32,8 @@ correction at ~iteration 3 is the same correction most weeks; it's paid for five
 Concrete, not generic. The canonical example:
 > "front-load the systemic constraint you always correct at step 3 into the first prompt."
 
-Then **flag candidate patterns for the `learn` skill** — recurring, stable loops that could become a
-verified skill. Don't create the skill here; hand the candidate to `learn` (which will ask the owner to verify).
+Then **flag candidate patterns for the `make-skill` skill** — recurring, stable loops that could become a
+verified skill. Don't create the skill here; hand the candidate to `make-skill` (which will ask the owner to verify).
 
 ## Output
 In-chat by default. On request ("file it", "save the metacognition"), write to
@@ -46,4 +46,4 @@ In-chat by default. On request ("file it", "save the metacognition"), write to
 
 ## Rules
 - Describe the loop; don't judge the person. The aim is a cheaper, sharper loop, not a report card.
-- Never silently turn an observation into a skill — that is `learn`'s job, and it requires the owner's verification.
+- Never silently turn an observation into a skill — that is `make-skill`'s job, and it requires the owner's verification.
