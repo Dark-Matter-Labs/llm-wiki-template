@@ -21,6 +21,13 @@ Two more guards, added 3 December 2026 after one wiki stored 1.43 GB of history 
   wiki by its full size each time. Files already in the wiki are not checked until a proposal changes them.
 - **an encrypted page** (one that decrypts in the browser) may not be added or changed under `docs/`. Encrypted
   text does not compress, so each saved version costs its full size. Build it when the site deploys instead.
+- **a saved-again bundle**: a zip or Office file (`.zip`, `.xlsx`, `.docx`, `.pptx` and the like) of
+  `bundle_min` bytes or more (default 500 KB) that is already in the wiki may not be changed. These files are
+  compressed already, so git stores each new version whole. In one wiki a 2.6 MB model-data zip and a 0.6 MB
+  spreadsheet, saved about 100 times in November 2026, came to about 61 MB. Adding one the first time is fine.
+  Build it when the site deploys instead, keep it outside the wiki, or list it in `large_files_allowed`.
+- **a lens page**: nothing may be added or changed under a `lens/` or `my-lens/` folder in `docs/`. Lenses no
+  longer live inside a wiki; the Dino nest is the lens space (Gurden, 3 December 2026).
 - **`files`**, optional: a byte budget for any one file every session must read, such as `wiki/status.md`.
 
 The budgets live in `design/budgets.json`, one per wiki, because each wiki's CLAUDE.md is its own. A budget is
@@ -44,6 +51,9 @@ DESC = re.compile(r"\A---\n(.*?)\n---", re.S)
 FILE_MAX = 5 * 1024 * 1024
 ENCRYPTED = re.compile(rb"crypto\.subtle\.decrypt|staticrypt|CryptoJS\.AES\.decrypt")
 ENCRYPTED_MIN = 200 * 1024   # a small locked page is cheap; the guard is for the big ones
+BUNDLE_EXT = (".zip", ".xlsx", ".xlsm", ".xls", ".docx", ".pptx", ".odt", ".ods", ".odp", ".gz", ".tgz", ".7z")
+BUNDLE_MIN = 500 * 1024
+LENS_PAGE = re.compile(r"^docs/(?:.+/)?(?:my-)?lens/")
 
 
 def description_bytes(skill_md: str) -> int:
@@ -73,26 +83,43 @@ def measure(root: pathlib.Path = ROOT) -> dict:
     }
 
 
-def changed_files(root: pathlib.Path = ROOT, base: str | None = None) -> list:
-    """Paths a proposal adds or changes against its base: BASE, else origin/<GITHUB_BASE_REF>, else origin/main.
-
-    On main itself the merge base is HEAD, so nothing is listed: the guards judge proposals, not history."""
+def _diff_names(root: pathlib.Path, base: str | None, kinds: str) -> list | None:
     base = base or os.environ.get("BASE") or ("origin/" + os.environ["GITHUB_BASE_REF"]
                                               if os.environ.get("GITHUB_BASE_REF") else "origin/main")
     run = lambda *a: subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True)
     mb = run("merge-base", base, "HEAD")
     if mb.returncode != 0:
+        return None
+    return run("diff", "--name-only", f"--diff-filter={kinds}", mb.stdout.strip()).stdout.splitlines()
+
+
+def changed_files(root: pathlib.Path = ROOT, base: str | None = None) -> list:
+    """Paths a proposal adds or changes against its base: BASE, else origin/<GITHUB_BASE_REF>, else origin/main.
+
+    On main itself the merge base is HEAD, so nothing is listed: the guards judge proposals, not history."""
+    names = _diff_names(root, base, "AM")
+    if names is None:
         return []
-    names = run("diff", "--name-only", "--diff-filter=AM", mb.stdout.strip()).stdout.splitlines()
+    run = lambda *a: subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True)
     names += run("ls-files", "--others", "--exclude-standard").stdout.splitlines()  # new, not yet committed
     return sorted(set(n for n in names if (root / n).is_file()))
 
 
-def file_problems(root: pathlib.Path, names: list, b: dict) -> list:
+def modified_files(root: pathlib.Path = ROOT, base: str | None = None) -> set:
+    """Paths the base already had and the proposal changes: a second or later save."""
+    return set(_diff_names(root, base, "M") or [])
+
+
+def file_problems(root: pathlib.Path, names: list, b: dict, modified: set | None = None) -> list:
     out, limit = [], int(b.get("file_max", FILE_MAX))
+    bundle_min, modified = int(b.get("bundle_min", BUNDLE_MIN)), modified or set()
     allowed = set(b.get("large_files_allowed", []))
     for n in names:
         if n in allowed:
+            continue
+        if LENS_PAGE.match(n):
+            out.append(f"{n} is a lens page. Lenses no longer live inside a wiki: the Dino nest is the lens space "
+                       "(3 December 2026). Leave it out of this proposal")
             continue
         size = (root / n).stat().st_size
         if size > limit:
@@ -103,6 +130,10 @@ def file_problems(root: pathlib.Path, names: list, b: dict) -> list:
                 and ENCRYPTED.search((root / n).read_bytes()):
             out.append(f"{n} is an encrypted page ({size / 1048576:.1f} MB). Encrypted text does not compress, so every "
                        "saved version costs its full size. Lock it when the site deploys instead of saving it here")
+        elif n in modified and n.lower().endswith(BUNDLE_EXT) and size >= bundle_min:
+            out.append(f"{n} ({size / 1048576:.1f} MB) is already in the wiki, and saving it again stores another "
+                       "whole copy, because it is compressed already. Build it when the site deploys, keep it "
+                       "outside the wiki, or list it in large_files_allowed with a reason")
     for n, cap in b.get("files", {}).items():
         p = root / n
         if p.exists() and p.stat().st_size > cap:
@@ -154,7 +185,7 @@ def main(argv=None) -> int:
         print(f"no {BUDGETS} yet; run with --init to record today's sizes with headroom.")
         return 1 if a.check else 0
     b = json.loads(path.read_text(encoding="utf-8"))
-    found = problems(m, b) + file_problems(ROOT, changed_files(), b)
+    found = problems(m, b) + file_problems(ROOT, changed_files(), b, modified_files())
     print(f"budgets — always loaded {m['always_loaded']:,} of {b['always_loaded']:,} bytes; "
           f"largest skill {m['largest_skill_name']} {m['largest_skill']:,} of {b['skill_body_max']:,}"
           + (f"; index {m['index_router']:,} of {b['index_router']:,}" if "index_router" in b else ""))
