@@ -99,7 +99,7 @@ Rules for sharpen mode:
 - **Never answer for the person.** Do not supply the argument, the evidence or the conclusion. A question may name a
   consideration; it may not settle it.
 - **Never flatter.** No "great point", no praise. Reflect accurately and ask.
-- **One question per turn.** This is the method, and the house rule in `.claude/rules/asking.md`.
+- **One question per turn.** This is the method, and rule 5 of `.claude/rules/talking.md`.
 - **Keep their words.** The conclusion records their thinking. Mark anything that is yours as yours.
 - **Never invent a source or a fact** to test the idea against. Use the wiki's pages and say which.
 - **Knowledge, not surveillance.** Sharpen ideas, not judgements about named people.

@@ -1,9 +1,9 @@
 ---
-name: learn
+name: make-skill
 description: "Turn a recurring correction or workaround into a skill, after the owner verifies it. \"make that a skill\", \"learn this pattern\"."
 ---
 
-# Learn — verified pattern → new skill
+# Make a skill from a verified pattern
 
 This is how the wiki grows its own skills without drifting. Indy's design: *"it could ask me for
 verification… then you could build verified auto-verified patterns."* The verification step is the

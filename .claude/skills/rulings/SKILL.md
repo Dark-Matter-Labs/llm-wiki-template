@@ -68,8 +68,8 @@ Before any page, deck, message or reply the owner will read:
 
 ## Connections
 
-- `learn` turns a recurring pattern into a new skill, once the owner verifies it. A ruling is one instruction, said once, that changes how existing work is done.
-  A cluster of rulings about one kind of work may become a skill through `learn`, with the owner's yes.
+- `make-skill` turns a recurring pattern into a new skill, once the owner verifies it. A ruling is one instruction, said once, that changes how existing work is done.
+  A cluster of rulings about one kind of work may become a skill through `make-skill`, with the owner's yes.
 - `.claude/rules/` files are federation-wide and change only through the shared-changes route. Rulings are this wiki's own.
 - `decides:` on a page settles a question about unmerged work. A ruling sets how future work is done.
 - A decisions log of project decisions (what was decided about the work itself) is a wiki page, not a ruling list.
