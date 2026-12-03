@@ -220,6 +220,72 @@ def main():
         finally:
             S.UBIQUITY_MIN, S.UBIQUITY_THRESHOLD = saved_min, saved_thr
 
+    # ---- who the answer is for: the visibility ceiling and the CRM ---------------------
+    # Lesson 1 from "Above the harness", agreed by Gurden on 3 December 2026: a page the
+    # reader may not see never reaches the model. Mutation-tested below, like the rest.
+    check("tiers run from most open to most closed",
+          S.TIERS == ("public", "unlisted", "internal", "private"))
+    check("a page with no tier counts as private",
+          S.page_tier("---\ntitle: x\n---\nbody") == "private")
+    check("a tier with a comment after it is still read",
+          S.page_tier("---\nvisibility: internal   # opened by Indy\n---\n") == "internal")
+    check("a misspelt tier counts as private",
+          S.page_tier("---\nvisibility: interal\n---\n") == "private")
+    check("visibility in the body is not the page's tier",
+          S.page_tier("---\ntitle: x\n---\nvisibility: public\n") == "private")
+    with tempfile.TemporaryDirectory() as t:
+        wiki = pathlib.Path(t) / "wiki"
+        (wiki / "crm" / "contacts").mkdir(parents=True)
+        def page(rel, tier, word):
+            line = f"visibility: {tier}\n" if tier else ""
+            (wiki / rel).write_text(f"---\ntitle: {word} page\n{line}---\n\n{word} zebra\n",
+                                    encoding="utf-8")
+        page("open.md", "public", "open")
+        page("link.md", "unlisted", "link")
+        page("team.md", "internal", "team")
+        page("mine.md", "private", "mine")
+        page("bare.md", None, "bare")
+        page("crm/contacts/someone.md", "private", "someone")
+        saved = S.WIKI_DIR
+        try:
+            S.WIKI_DIR = wiki
+            names = lambda **kw: sorted(pg["path"].name for pg in S.read_pages(**kw))
+            check("by default everything but the CRM is searched",
+                  names() == ["bare.md", "link.md", "mine.md", "open.md", "team.md"], str(names()))
+            check("the CRM is searched only when asked",
+                  "someone.md" in names(include_crm=True))
+            check("an internal ceiling leaves out private and tierless pages",
+                  names(max_visibility="internal") == ["link.md", "open.md", "team.md"],
+                  str(names(max_visibility="internal")))
+            check("a public ceiling leaves only public pages",
+                  names(max_visibility="public") == ["open.md"])
+            check("the CRM stays out under a ceiling, even when asked for, if its pages are above it",
+                  "someone.md" not in names(max_visibility="internal", include_crm=True))
+            held = []
+            S.read_pages(max_visibility="internal", held=held)
+            check("what was held back is counted by reason",
+                  held.count("tier") == 2 and held.count("crm") == 1, str(held))
+            # MUTATION: with the ceiling ignored, private pages come back. If this still
+            # passes, the ceiling checks above are not testing the filter.
+            saved_tier = S.page_tier
+            try:
+                S.page_tier = lambda text: "public"
+                check("MUTATION — ignoring the tier lets private pages through",
+                      "mine.md" in names(max_visibility="public"))
+            finally:
+                S.page_tier = saved_tier
+        finally:
+            S.WIKI_DIR = saved
+        r = subprocess.run([sys.executable, str(HERE / "search.py"), "zebra", "--top", "9",
+                            "--max-visibility", "internal"],
+                           capture_output=True, text=True, env={**os.environ},
+                           cwd=t)
+        # The CLI reads its own repo's wiki, so only its flags are checked here.
+        check("the CLI accepts --max-visibility", r.returncode == 0, r.stderr.strip()[:200])
+        r = subprocess.run([sys.executable, str(HERE / "search.py"), "zebra", "--max-visibility", "secret"],
+                           capture_output=True, text=True)
+        check("...and refuses a tier that does not exist", r.returncode != 0)
+
     # ---- the command still works on this repo ---------------------------------------
     # The question is built from this repo's own pages, because this file travels to every
     # wiki. It used to ask for "civilization options" and expect three rows, which holds only

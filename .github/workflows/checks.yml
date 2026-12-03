@@ -129,6 +129,11 @@ jobs:
       - name: What every session loads stays within its budget
         run: python3 tools/check_budgets.py --check
 
+      - name: Generated files rebuild from the pages with no difference, and are declared
+        # Added 3 December 2026 (Gurden's yes, from "Above the harness"). One step in this job,
+        # not a new job: it costs seconds, and skips rebuilds other steps already check.
+        run: python3 tools/check_rebuild.py --check
+
       - name: The new tools' own cases (budgets, retraction, source re-check)
         run: |
           python3 tools/test_check_budgets.py

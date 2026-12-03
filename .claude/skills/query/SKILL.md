@@ -20,6 +20,11 @@ knowledge they're actually after and answer that instead.
    usually the pages the question is about. This costs ~1k tokens and replaces reading a
    catalogue. **Never load pages in order to decide which pages to load.**
 
+   Search leaves out `wiki/crm/` unless you add `--include-crm`. When the answer is for
+   anyone but the owner (a colleague, a shared wiki's member, a contribution, a published
+   page), add `--max-visibility` with that reader's tier, usually `internal`. Pages above
+   it are never read, so they cannot leak into the answer.
+
    Then, for the second hop, follow the graph rather than the catalogue: `export/wiki.json`
    carries `inbound_links`/`outbound_links` per page, so a page's neighbourhood is a lookup,
    not another search.
