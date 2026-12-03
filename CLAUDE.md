@@ -32,7 +32,7 @@ markdown pages that sits between the owner and their raw sources.
 
 ### Retrieval order — search, then graph, then read
 
-1. `python3 tools/search.py "<question>" --top 12` — ranks title, tags and description above body text, so the top hits are the pages the question is *about*. About 1k tokens.
+1. `python3 tools/search.py "<question>" --top 12` — ranks title, tags and description above body text, so the top hits are the pages the question is *about*. About 1k tokens. It leaves out `wiki/crm/`. **When the answer is for anyone but the owner, add `--max-visibility <their tier>`** (usually `internal`), so pages they may not read never reach the context.
 2. `export/wiki.json` for the second hop — `inbound_links` / `outbound_links` make a page's neighbourhood a lookup rather than another search. It is gitignored and built by CI, so **if it is missing locally, run `python3 tools/export.py` once**; it costs seconds and saves whole searches.
 3. Read the shortlist in full.
 

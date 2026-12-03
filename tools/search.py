@@ -17,6 +17,26 @@ counted as content. See the note above STOP for the measurement that forced both
 
 Output: ranked list of matching pages with their one-line description and score.
 No external packages required — runs in a fresh cloud environment as-is.
+
+## Who the answer is for (3 December 2026)
+
+A page the reader may not see should never reach the model, rather than reach it with an
+instruction to leave it out. That is the lesson Gurden took from "Above the harness"
+(oyayla.com, read 3 December 2026): the same question may rightly get different evidence
+for different readers. Two defaults follow.
+
+  * `wiki/crm/` is never searched unless `--include-crm` is given. Relationship records are
+    always private, and almost no question about knowledge needs them.
+  * `--max-visibility` sets a ceiling: public < unlisted < internal < private. The default,
+    private, searches everything, as before, because the owner may read their own pages.
+    When the answer is for anyone else (a colleague, a contribution, a published page, a
+    shared wiki's member who is not the owner), pass the tier of that audience, for example
+    `--max-visibility internal`. A page with no readable tier counts as private.
+
+This filters what the tool returns. It is not access control: the files are still on disk,
+and the model still chooses the flag. It says how many pages it held back, never which, on stderr.
+
+    python tools/search.py "capital stack" --max-visibility internal
 """
 
 import argparse
@@ -100,7 +120,30 @@ def ubiquity_damp(df, n):
     return max(UBIQUITY_MIN, (1.0 - frac) / (1.0 - UBIQUITY_THRESHOLD))
 
 
-def read_pages():
+#: Tiers from most open to most closed. A page is searched when its tier is at or below the ceiling.
+TIERS = ("public", "unlisted", "internal", "private")
+VIS_RE = re.compile(r"^visibility:\s*([a-z]+)", re.MULTILINE)
+FRONT_RE = re.compile(r"\A---\n(.*?)\n---", re.DOTALL)
+
+
+def page_tier(text):
+    """The page's visibility tier, read from its frontmatter. Unknown or missing counts as private."""
+    m = FRONT_RE.match(text)
+    v = VIS_RE.search(m.group(1)) if m else None
+    tier = v.group(1) if v else "private"
+    return tier if tier in TIERS else "private"
+
+
+def is_crm(p):
+    try:
+        return p.relative_to(WIKI_DIR).parts[0] == "crm"
+    except (ValueError, IndexError):
+        return False
+
+
+def read_pages(max_visibility="private", include_crm=False, held=None):
+    """Pages to search. `held`, if a list, collects a count of what the filters left out, by reason."""
+    ceiling = TIERS.index(max_visibility)
     pages = []
     for p in sorted(WIKI_DIR.rglob("*.md")):
         # Catalogues are navigation, not content. wiki/index/ joined this list on
@@ -108,7 +151,15 @@ def read_pages():
         # the corpus, so without this they outrank every real page on every query.
         if p.name in ("index.md", "log.md") or p.parent.name in ("log", "index"):
             continue
+        if not include_crm and is_crm(p):
+            if held is not None:
+                held.append("crm")
+            continue
         text = p.read_text(encoding="utf-8", errors="ignore")
+        if TIERS.index(page_tier(text)) > ceiling:
+            if held is not None:
+                held.append("tier")
+            continue
         def field(name):
             m = re.search(rf"^{name}:\s*(.+)$", text, re.MULTILINE)
             return m.group(1).strip().strip('"') if m else ""
@@ -168,13 +219,28 @@ def main():
     ap = argparse.ArgumentParser(description="Keyword search over the wiki.")
     ap.add_argument("query", help="search query")
     ap.add_argument("--top", type=int, default=8, help="number of results")
+    ap.add_argument("--max-visibility", choices=TIERS, default="private",
+                    help="most closed tier to search; use the audience's tier when the answer is not "
+                         "for the owner (default: private, everything)")
+    ap.add_argument("--include-crm", action="store_true",
+                    help="also search wiki/crm/ (left out by default)")
     args = ap.parse_args()
 
     if not WIKI_DIR.exists():
         print(f"No wiki/ directory found at {WIKI_DIR}", file=sys.stderr)
         sys.exit(1)
 
-    pages = read_pages()
+    held = []
+    pages = read_pages(args.max_visibility, args.include_crm, held)
+    if held:
+        n_tier, n_crm = held.count("tier"), held.count("crm")
+        parts = []
+        if n_tier:
+            parts.append(f"{n_tier} above {args.max_visibility}")
+        if n_crm:
+            parts.append(f"{n_crm} in wiki/crm/")
+        # stderr, so the ranked rows on stdout stay one row per page for anything that reads them.
+        print(f"(held back, not searched: {', '.join(parts)})", file=sys.stderr)
     if not pages:
         print("Wiki is empty — nothing to search. Ingest a source first.")
         return
