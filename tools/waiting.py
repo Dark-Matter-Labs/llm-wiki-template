@@ -480,15 +480,32 @@ def nothing_stands_behind(limit=STAND_BEHIND_SAMPLE):
             and n.get("status") != "dormant"]
     ranked = sorted(live, key=lambda n: (-len(n.get("inbound_links") or []),
                                          str(n.get("title") or "")))
+    # Three levels, not two (Gurden, 3 December 2026): a page can be backed by default
+    # (`validation_note: default`, not read through) or be confirmed by a person. The export does
+    # not carry the note, so it is read from the page. Counts only: no name is read or shown.
+    backed = [n for n in nodes if (n.get("validation") or "machine") != "machine"
+              and n.get("status") != "dormant"]
+    by_default = sum(1 for n in backed if _default_note(n.get("slug")))
     return {
         "available": True,
         "total_unvalidated": len(live),
+        "total_default": by_default,
+        "total_confirmed": len(backed) - by_default,
         "total_pages": len(nodes),
         "pages": [{"title": n.get("title"), "slug": n.get("slug"),
                    "leaned_on_by": len(n.get("inbound_links") or []),
                    "visibility": n.get("visibility", "private")}
                   for n in ranked[:limit] if (n.get("inbound_links") or [])],
     }
+
+
+def _default_note(slug):
+    """True when the page's details say `validation_note: default`: backed by default, not read through."""
+    try:
+        head = (ROOT_P / "wiki" / f"{slug}.md").read_text(encoding="utf-8", errors="ignore")[:4000]
+    except (OSError, TypeError):
+        return False
+    return bool(re.search(r"^validation_note:[ \t]*default\b", head.split("\n---", 1)[0], re.M))
 
 
 def held_here():
@@ -564,10 +581,26 @@ def customisations_asked():
         return []
 
 
+def known_problems(oldest=5):
+    """The oldest entries on the checks' registers of known problems, and the totals over time (debt_registers.py).
+
+    Added 6 December 2026, at Gurden's request. The registers say they "must only ever shrink", and nothing ever
+    asked a person to shrink them: indy listed the same 30 missing sources from 12 October to 6 December. None when
+    the tool is missing or fails, so an old wiki without it shows nothing rather than a wrong count."""
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import debt_registers
+        return debt_registers.gather(ROOT_P, oldest=oldest)
+    except Exception:  # noqa: BLE001 - a report section must never stop the whole list
+        return None
+
+
 def gather(slug):
     m = {"repo": slug, "proposals": open_proposals(slug), "never_proposed": [],
+         "known_problems": known_problems(),
          "decided": [], "unavailable": None, "stand_behind": nothing_stands_behind(),
          "held": held_here(), "customise": customisations_asked(),
+         "suggestions": marked_suggestions(),
          "gone": contributed_but_gone(),
          "up": could_go_up()}
     try:
@@ -583,6 +616,37 @@ def gather(slug):
         else:
             m["never_proposed"].append(r)
     return m
+
+
+#: A suggested change, as .claude/rules/plain-register.md writes it: kept beside the current wording until a person adopts it.
+SUGGESTION = re.compile(r"^\s*>\s*\*\*\[PROVISIONAL / proposed\]\*\*\s*(.+?)\s*$", re.M)
+
+
+def marked_suggestions():
+    """Pages carrying suggested changes that wait for a person, one row per page, oldest first.
+
+    Added 3 December 2026. That day Claude left six suggestions for Indy on pages that rest on the Axioms Register,
+    and the note sent to him said "ask what is waiting". This list did not include them, so the one place a person
+    is told to look would have shown nothing. A suggestion nobody is shown is never adopted and never dropped."""
+    rows = []
+    for f in sorted((ROOT_P / "wiki").rglob("*.md")):
+        try:
+            text = f.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        found = SUGGESTION.findall(text)
+        if not found:
+            continue
+        fm = text.split("---")[1] if text.startswith("---") else ""
+        title = (re.search(r"^title:\s*\"?(.+?)\"?\s*$", fm, re.M) or [None, f.stem])[1]
+        vis = (re.search(r"^visibility:\s*(\w+)", fm, re.M) or [None, "private"])[1]
+        parts = [[s.strip() for s in line.split("·")] for line in found]
+        dates = sorted(x[-1] for x in parts if re.fullmatch(r"\d{4}-\d{2}-\d{2}", x[-1]))
+        rows.append({"page": str(title), "path": str(f.relative_to(ROOT_P)), "visibility": vis,
+                     "count": len(found), "ids": [x[0] for x in parts],
+                     "since": dates[0] if dates else "?",
+                     "contacts": f.relative_to(ROOT_P).parts[:2] == ("wiki", "crm")})
+    return sorted(rows, key=lambda r: (r["since"], r["page"]))
 
 
 def _lines_total(rows):
@@ -680,6 +744,9 @@ def render(m) -> str:
     if sb.get("pages"):
         out.append(f"  {sb['total_unvalidated']} page(s) nobody has stood behind, of "
                    f"{sb['total_pages']}")
+        if "total_default" in sb:
+            out.append(f"     {sb['total_default']} carry their author by default, not read through yet; "
+                       f"{sb['total_confirmed']} a person has confirmed.")
         out.append("     Confirming one takes three lines and only a person can do it.")
         for r in sb["pages"]:
             out.append(f"     {r['leaned_on_by']:3d} other page(s) lean on: {str(r['title'])[:58]}")
@@ -698,6 +765,25 @@ def render(m) -> str:
         out.append(f"  {len(m['customise'])} customisation(s) asked for in d.INO Home, not set up yet: "
                    + ", ".join(m["customise"]))
         out.append("     Say \"set up my customisations\" and Claude sets each one up with this wiki's own content.")
+        out.append("")
+
+    sg = m.get("suggestions") or []
+    if sg:
+        out.append(f"  {sum(r['count'] for r in sg)} suggested change(s) waiting on {len(sg)} page(s)")
+        out.append("     Each sits beside the wording it would replace. Only a person adopts or drops one.")
+        for r in sg:
+            out.append(f"     since {r['since']}  {r['count']:2d}  {r['page'][:60]}  ({', '.join(r['ids'][:6])}{', …' if len(r['ids']) > 6 else ''})")
+        out.append("     Say \"show me the suggested changes on <page>\" to go through them.")
+        out.append("")
+
+    kp = m.get("known_problems") or {}
+    if kp.get("oldest"):
+        was = (f", {kp['weeks_ago']} {kp['weeks']} weeks ago" if kp.get("weeks_ago") is not None else "")
+        out.append(f"  {kp['open']} known problem(s) to decide{was}; the {len(kp['oldest'])} oldest:")
+        for c in kp["oldest"]:
+            since = f"before {c['since']}" if c.get("before") else c.get("since") or "?"
+            out.append(f"     {since:<18} {c['what']}: {c['entry'][:60]}")
+        out.append("     Say \"go through the known problems\" and Claude takes them one at a time.")
         out.append("")
 
     u = m.get("up") or {}
@@ -735,7 +821,7 @@ def render(m) -> str:
         out.append("     So the list of work nobody put forward is NOT shown. It would have")
         out.append("     counted every piece of work, including everything already settled.")
         out.append("")
-    elif not props and not never:
+    elif not props and not never and not (m.get("known_problems") or {}).get("oldest"):
         out.append("  Nothing is waiting. Everything written has been proposed and settled.")
         out.append("")
 
@@ -809,6 +895,9 @@ def markdown(m, public_safe: bool = False) -> str:
             if not public_safe or r.get("visibility") == "public"]
     if rows:
         out += [f"## {sb['total_unvalidated']} page(s) nobody has stood behind", "",
+                *([f"Of the {sb['total_pages']} pages, {sb['total_default']} carry their author by default "
+                   f"and are not read through yet, and {sb['total_confirmed']} a person has confirmed.", ""]
+                  if "total_default" in sb else []),
                 "Nothing here is broken. These are pages the rest of the wiki leans on that "
                 "**no person has confirmed**, so the system records them as written by a "
                 "machine and believed by nobody.", "",
@@ -843,6 +932,38 @@ def markdown(m, public_safe: bool = False) -> str:
         if len(h["files"]) > 10:
             out.append(f"| … and {len(h['files']) - 10} more | |")
         out.append("")
+
+    sg = m.get("suggestions") or []
+    if sg:
+        out += [f"## {sum(r['count'] for r in sg)} suggested change(s) wait for a person", "",
+                "Each sits on its page beside the wording it would replace. Only a person adopts or drops one.", "",
+                "| since | how many | page |", "|---|---|---|"]
+        for r in sg:
+            # A contacts page is never named outside the wiki, and a public repository sees only public titles.
+            name = ("a contacts page" if r.get("contacts")
+                    else r["page"] if not public_safe or r.get("visibility") == "public"
+                    else f"an {r.get('visibility')} page" if str(r.get("visibility"))[:1] in "aeiou"
+                    else f"a {r.get('visibility')} page")
+            out.append(f"| {r['since']} | {r['count']} | {name} |")
+        out.append("")
+
+    kp = m.get("known_problems") or {}
+    if kp.get("oldest"):
+        out += [f"## Known problems to decide: {len(kp['oldest'])} oldest of {kp['open']}", "",
+                "The automatic checks let these through on purpose, so an old problem does not block a save. "
+                "Each one needs a person to choose what happens. Say \"go through the known problems\" to Claude, "
+                "and it takes them one at a time.", ""]
+        if public_safe:
+            out += ["This wiki is public, so the problems are counted here and not named.", ""]
+        else:
+            out += ["| listed since | problem | which | choices |", "|---|---|---|---|"]
+            for c in kp["oldest"]:
+                since = f"before {c['since']}" if c.get("before") else c.get("since") or "unknown"
+                which = c["entry"].replace("|", "\\|")
+                out.append(f"| {since} | {c['what']} | `{which}` | {'; '.join(c['choices'])} |")
+            out.append("")
+        was = (str(kp["weeks_ago"]) if kp.get("weeks_ago") is not None else "not enough history yet to compare")
+        out += [f"Open now: {kp['open']}. {kp['weeks']} weeks ago: {was}.", ""]
 
     u = m.get("up") or {}
     if u.get("available") is False:
@@ -911,7 +1032,7 @@ def markdown(m, public_safe: bool = False) -> str:
                 "The list of work nobody put forward is deliberately not shown rather than "
                 "shown wrong: without that answer it would count everything, including work "
                 "that was settled months ago.", ""]
-    elif not props and not never:
+    elif not props and not never and not (m.get("known_problems") or {}).get("oldest"):
         out += ["## Nothing is waiting", "",
                 "Everything written has been put forward and settled.", ""]
 

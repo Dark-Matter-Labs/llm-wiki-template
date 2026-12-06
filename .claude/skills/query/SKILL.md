@@ -66,6 +66,10 @@ knowledge they're actually after and answer that instead.
    index. Don't let valuable synthesis vanish into chat. Ask the owner if unsure whether to file.
 
 7. **Log it:** append `## [YYYY-MM-DD] query | <the question>` to the today's log file (`wiki/log/YYYY-MM-DD.md`; see `wiki/log.md`).
+   On the next line, name the pages the answer cited: `cited: slug-one, folder/slug-two`. Use each page's path
+   under `wiki/` without `.md`. Name only pages the answer cited, not every page you opened. Write `cited: none`
+   when it cited no page. `tools/cite_counts.py` counts these lines, so `lint` can see which pages are used
+   (added 6 December 2026). It counts pages, never who asked.
 
 ## Rules
 - Index first, then drill. Don't brute-force read everything.
