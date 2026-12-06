@@ -100,6 +100,10 @@ MAY fix frontmatter metadata when the correct value is unambiguous.
    history substantially exceeds it — in a young wiki "untouched 42 days" means "arrived in the
    first bulk ingest", which is youth, not death. If history is under about twice the threshold,
    say the pass is not yet informative rather than presenting a list.
+   **Then the pages nobody uses** (added 6 December 2026). Run `python3 tools/cite_counts.py --dormancy`. It lists
+   pages no answer has cited, no page links to, and nobody has changed, in 90 days. Report them as a second list.
+   Until counting has run for 90 days, the tool says it is not informative yet. Say that, and list nothing.
+   A cite count shows use, not truth. Never set `status: dormant` from it.
 
    **State the baseline before you state the count.** The threshold is only meaningful once
    repo history substantially exceeds it. Measured on 2026-08-23: history was 53 days, so

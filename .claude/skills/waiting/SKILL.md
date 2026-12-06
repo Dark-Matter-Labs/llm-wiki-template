@@ -48,6 +48,28 @@ it was written, and what clicking will do.
    language**, say whether it still fits the corpus as it now stands, and let the owner
    decide. A two-month-old page may have been superseded; say so if it has.
 
+## Going through the known problems
+
+Added 6 December 2026, at Gurden's request. The automatic checks keep registers of problems they let through on
+purpose (`tools/*-baseline.json`). Each says it must only ever shrink, and nothing asked anyone to shrink it.
+The Monday issue now lists the five oldest. When the owner says "go through the known problems":
+
+1. Run `python3 tools/debt_registers.py`. It lists the oldest first, with the choices for each.
+2. Take one at a time. Say what the problem is in one sentence, and which page it touches.
+3. Look before you ask. For a missing source, search `raw/` for a file with a close name.
+   Recommend a choice, with one line of why.
+4. Do what the owner chooses:
+   - **A fix** (add the file, correct the citation, point the link, write the page): make it, then take
+     the entry out of the register. For links and drift, run the owning check with `--update-baseline`.
+     For sources, remove the one entry by hand: `check_sources.py --update-baseline` is safe only on the
+     computer that holds the whole `raw/` library, and elsewhere it would add every file it cannot see.
+   - **Keep it:** add an entry to `design/registers-kept.json` with `register`, `entry`, `reason`,
+     `by` (the owner's name) and `date`. It is then never asked again.
+5. Put all the answers of one sitting in one proposed change.
+
+Never choose for the owner. Never remove a citation or a link without a yes. A drift entry belongs to the
+steward, and is listed only in the wiki the shared layer is copied from.
+
 ## The refusals, and why
 
 - **You do not open the proposals.** Thirty-seven pieces of unfinished thinking are not
