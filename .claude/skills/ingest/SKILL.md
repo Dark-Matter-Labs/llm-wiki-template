@@ -51,6 +51,22 @@ The single most important operation. Done well, the wiki compounds. Done lazily
      in `raw/assets/` where you can. On the page, say what it shows in one or two sentences, and cite it.
    - **What you could not read.** If meaning sits in a figure you cannot read, say so on the page. Name what is
      missing. Never fill the gap.
+   - **Images, sketches and handwriting: read them, do not only transcribe.** Added 4 December 2026 at Gurden's
+     ask. A photo of a page carries more than its words. Keep the image in `raw/assets/`. On the summary page,
+     write three parts:
+     1. **What it says.** The words as written. Mark an uncertain word `[?]` and an unreadable one `[illegible]`.
+     2. **What it communicates.** This wiki's reading, marked as such. Read the message, not the person. Look at
+        what is stressed (underlines, stars, boxes, capitals, size) and how the parts connect (arrows, groups,
+        order, placement). Look at what was crossed out or revised, and what is missing or left open. Say what
+        tone the page takes toward its subject. Say where on the image each point sits, such as "the starred
+        column".
+     3. **What the text loses.** A short table with one row each for words, layout, emphasis, arrows, revisions,
+        colour and tools, drawings, and edges. Each row says kept, partly kept or lost, and what is lost. End with
+        one line: what a reader should open the image for.
+
+     **Never read the person.** Make no guess about mood, health, haste, character or skill from the hand or the
+     drawing. Label the reading "Not yet confirmed by <name>". Ask the owner to show it to the person who made the
+     image. Their correction wins, and the page says what changed.
    - **Slides and Docs from Google Drive.** The connector drops their images. Ask the owner to export the file as a
      PDF, then read its pages as images as well as text.
    - **Spreadsheets.** Before you copy a figure, check these:

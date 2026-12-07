@@ -67,6 +67,8 @@ def main() -> int:
         check("a big bundle added the first time passes", not any("first.zip" in p for p in bfound))
         check("a small bundle saved again passes", not any("small.xlsx" in p for p in bfound))
         check("a lens page is reported", any("docs/lens/index.html is a lens page" in p for p in bfound))
+        check("a wiki that keeps its lens on purpose passes", not any("lens page" in p for p in
+              B.file_problems(root, names, {"lens_pages_allowed": True}, mod)))
         check("a page that only mentions lens in its name passes",
               B.LENS_PAGE.match("docs/banos/img/skylense-chart.jpg") is None and B.LENS_PAGE.match("docs/lensing.html") is None)
         check("an allowed bundle passes", not any("model.zip" in p for p in

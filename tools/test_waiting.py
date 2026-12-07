@@ -269,8 +269,15 @@ def main():
              "inbound_links": ["a", "b", "c", "d"], "visibility": "internal"},
             {"slug": "gone", "title": "Retired", "validation": "machine", "status": "dormant",
              "inbound_links": ["a", "b", "c", "d", "e"], "visibility": "internal"},
+            {"slug": "sub/sent-in", "title": "Sent In", "validation": "self",
+             "inbound_links": ["a"], "visibility": "internal"},
         ]
         (root / "export" / "wiki.json").write_text(json.dumps({"nodes": nodes}))
+        (root / "wiki" / "sub").mkdir(parents=True)
+        (root / "wiki" / "sub" / "sent-in.md").write_text(
+            "---\nvalidation: self\nvalidated_by: [someone]\nvalidation_note: default\n---\nBody.\n")
+        (root / "wiki" / "done.md").write_text(
+            "---\nvalidation: self\n---\nThe body may say validation_note: default without counting.\n")
         old_root = W.ROOT_P
         W.ROOT_P = root
         try:
@@ -287,6 +294,11 @@ def main():
           "Nothing Cites This" not in titles, "weight is the whole point of a sample of three")
     check("the total counts every unconfirmed live page, not just the sample",
           sb["total_unvalidated"] == 3, str(sb))
+    check("three levels: author by default counted apart from confirmed, from the page's details only",
+          sb["total_default"] == 1 and sb["total_confirmed"] == 1, str(sb))
+    check("the three levels reach the list",
+          "1 carry their author by default" in W.render({"repo": "x", "proposals": [], "never_proposed": [],
+                                                          "stand_behind": sb}))
 
     # NO AUTHORSHIP. "Which pages did X write" is the question the house rule refuses, and it
     # is the obvious way to build this feature.
@@ -326,6 +338,41 @@ def main():
     check("customisations: no file or a broken file names none", none_yet == [] and broken == [])
     check("customisations: the report names them",
           "Rooms" in W.render({"repo": "x", "proposals": [], "never_proposed": [], "customise": ["Rooms"]}))
+
+    # Suggested changes left beside the wording they would replace (3 Dec 2026): counted, dated, and never named
+    # outside the wiki when the page is not public or is a contacts page.
+    with tempfile.TemporaryDirectory() as tmp:
+        old_root = W.ROOT_P
+        W.ROOT_P = pathlib.Path(tmp)
+        try:
+            none_yet = W.marked_suggestions()
+            (pathlib.Path(tmp) / "wiki" / "crm").mkdir(parents=True)
+            head = "---\ntitle: {t}\nvisibility: {v}\n---\n"
+            (pathlib.Path(tmp) / "wiki" / "a.md").write_text(head.format(t="Open page", v="public") +
+                "Text.\n\n> **[PROVISIONAL / proposed]** AX-1 · the line · proposed by Claude · 2026-12-03\n"
+                "> ~~old~~ → **new**\n> Why: a reason.\n\n"
+                "  > **[PROVISIONAL / proposed]** AX-2 · a list item · proposed by Claude · 2026-11-30\n")
+            (pathlib.Path(tmp) / "wiki" / "b.md").write_text(head.format(t="Secret page", v="private") +
+                "> **[PROVISIONAL / proposed]** B1 · x · proposed by Claude · 2026-12-01\n")
+            (pathlib.Path(tmp) / "wiki" / "crm" / "c.md").write_text(head.format(t="Who we talk to", v="private") +
+                "> **[PROVISIONAL / proposed]** G1 · y · proposed by Claude · 2026-10-28\n")
+            (pathlib.Path(tmp) / "wiki" / "d.md").write_text(head.format(t="Mentions it", v="public") +
+                "The rule says to write [PROVISIONAL / proposed] blocks.\n")
+            sg = W.marked_suggestions()
+        finally:
+            W.ROOT_P = old_root
+    check("suggestions: none in a wiki without them", none_yet == [])
+    check("suggestions: one row per page, oldest first, mentions in prose ignored",
+          [r["page"] for r in sg] == ["Who we talk to", "Open page", "Secret page"], str(sg))
+    check("suggestions: an indented block counts, and the page's oldest date is its date",
+          sg[1]["count"] == 2 and sg[1]["since"] == "2026-11-30" and sg[1]["ids"] == ["AX-1", "AX-2"], str(sg[1]))
+    mm = {"repo": "x", "proposals": [], "never_proposed": [], "suggestions": sg}
+    safe, inside = W.markdown(mm, public_safe=True), W.markdown(mm)
+    check("suggestions: the list names them", "4 suggested change(s)" in W.render(mm) and "Secret page" in W.render(mm))
+    check("suggestions: a public issue names only public pages",
+          "Open page" in safe and "Secret page" not in safe and "a private page" in safe)
+    check("suggestions: a contacts page is never named in an issue",
+          "Who we talk to" not in safe and "Who we talk to" not in inside and "a contacts page" in inside)
 
     # And the date, which is the whole reason this exists.
     m = {"repo": "owner/repo", "proposals": [], "never_proposed": [], "decided": [],

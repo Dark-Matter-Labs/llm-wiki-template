@@ -89,6 +89,8 @@ jobs:
           python3 tools/weekly_digest.py --week-ending "$WEEK" --write | tee -a "$GITHUB_STEP_SUMMARY"
           # A tiered index counts synthesis pages, and the digest is one.
           if [ -f tools/sync_index_counts.py ]; then python3 tools/sync_index_counts.py > /dev/null; fi
+          # Where bookkeeping is not derived, the page count in CLAUDE.md is ours to refresh (bioregional #96, 3 Dec 2026).
+          if [ ! -f design/bookkeeping.json ] && [ -f tools/wiki_context.py ]; then python3 tools/wiki_context.py > /dev/null; fi
           if [ -n "$(git status --porcelain -- wiki/digest)" ]; then
             echo "written=true" >> "$GITHUB_OUTPUT"
           else
@@ -149,7 +151,7 @@ jobs:
           GATES_FAILED: ${{ steps.gates.outputs.failed }}
         run: |
           set -euo pipefail
-          OUTSIDE=$(git status --porcelain --untracked-files=all | awk '{print $NF}' | grep -vE '^wiki/(digest/|index\.md$|index/)' || true)
+          OUTSIDE=$(git status --porcelain --untracked-files=all | awk '{print $NF}' | grep -vE '^(wiki/(digest/|index\.md$|index/)|CLAUDE\.md$)' || true)
           if [ -n "$OUTSIDE" ]; then
             echo "::error::files outside the digest and the index changed, so nothing is committed:"; echo "$OUTSIDE"; exit 1
           fi
@@ -157,7 +159,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           BRANCH="digest/${WEEK}"
           git checkout -b "$BRANCH"
-          git add -A wiki
+          git add -A wiki CLAUDE.md
           git commit -m "digest: week ending ${WEEK}"
           git push "https://x-access-token:${APP_TOKEN:-$GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
           {

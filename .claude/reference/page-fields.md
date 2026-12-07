@@ -62,7 +62,8 @@ validation_note: default
 owner confirms it for real by deleting that line. Where a skill or tool asks whether a person stood
 behind the *wording*, a default `self` counts as `machine`. These keep `machine`:
 
-- every page in a commons, until a person there acts.
+- every page in a commons, until a person there acts, except one its author sent in. That arrives
+  as a default `self` signed by the author (`tools/contribute.py`, from 3 December 2026).
 - a page the owner did not ask for, such as a scheduled job's output (`derivation: derivative`), a
   pattern you proposed, or a page from another wiki (`origin:`).
 - a critical page, until the owner says yes.

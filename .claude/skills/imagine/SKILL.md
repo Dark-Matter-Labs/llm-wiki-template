@@ -35,6 +35,8 @@ over the method. They are now optional.
 1. **Hear the idea in the person's own form.** A sketch, a few sentences, or speech. Ask at most one question: who is
    it for, and what must it do? If the answer is already there, go on. If they do not know what they want yet, that
    is a good place to start: say so, and go on.
+   If they bring a sketch or a photo of a page, read it as `ingest` says for images: what it says, what it
+   communicates, and what the text loses. Read the message, never the person.
 2. **Draw seeds from the Imagination Wiki.** A seed is a page tagged `reference`, `motif`, `form`, `provocation` or
    `palette` that someone offered. Find them where this wiki can see them:
    - **In the Imagination Wiki itself:** its own pages. Run `python3 tools/search.py "<the subject>" --top 12` to see

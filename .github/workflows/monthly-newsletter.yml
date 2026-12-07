@@ -38,6 +38,8 @@ concurrency:
 
 jobs:
   newsletter:
+    outputs:
+      branch: ${{ steps.commit.outputs.branch }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -301,6 +303,7 @@ jobs:
           echo "failed=$rc" >> "$GITHUB_OUTPUT"
 
       - name: Commit and open the PR
+        id: commit
         if: steps.guard.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -343,6 +346,7 @@ jobs:
           # The Claude action reconfigures git auth during its run, so push with an
           # explicit token URL rather than the checkout's credentials.
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
           # The body always states the gate outcome, pass or fail. A PR opened by
           # github-actions[bot] gets no checks at all, so its Checks tab cannot tell a
           # reviewer that this branch was verified - and on 2026-09-18 a reviewer read an
@@ -363,13 +367,15 @@ jobs:
               echo '```'
               echo ""
               echo "It is here rather than discarded because the prose is usually worth keeping."
-              echo "Fix it on this branch. A push by a person restores this PR's own checks."
+              echo "Fix it on this branch. A push by a person runs this PR's checks again."
             else
               echo "All ${GATES_COUNT} gates in \`.github/workflows/checks.yml\` were run against this"
-              echo "branch before this PR was opened, and passed. **GitHub does not run workflows**"
-              echo "**for a PR opened by \`github-actions[bot]\`**, so the Checks tab below is empty"
-              echo "whether or not anything was checked. This line is the check."
+              echo "branch before this PR was opened, and passed."
             fi
+            echo ""
+            echo "GitHub does not start checks for a PR opened by \`github-actions[bot]\`, so this job"
+            echo "starts this wiki's checks on the branch itself. Their result shows below within a few"
+            echo "minutes. If none appear, a push by a person starts them."
           } > /tmp/pr-body.md
           gh pr create --base main --head "$BRANCH" \
             --title "Newsletter — ${MONTH}" \
@@ -381,3 +387,29 @@ jobs:
         run: |
           echo "::error::the issue was written and the PR opened, but it does not pass this wiki's own checks - see the run summary"
           exit 1
+
+  # A PR opened with this workflow's token gets no pull_request run, so its Checks tab stayed empty and every
+  # owner's newsletter sat at "waiting for checks" (all eight, 2 Dec 2026). A workflow_dispatch run is the one
+  # kind this token may start, and its result shows on the PR's head commit. It is its own job so that the
+  # model step above, which holds the newsletter job's token, never holds `actions: write`.
+  start-checks:
+    needs: newsletter
+    if: always() && needs.newsletter.outputs.branch != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Start this wiki's checks on the newsletter branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.newsletter.outputs.branch }}
+        run: |
+          printf '%s' "$BRANCH" | grep -qE '^newsletter/[0-9]{4}-(0[1-9]|1[0-2])$' || {
+            echo "::error::unexpected branch value from the newsletter job"; exit 1; }
+          # A wiki without a checks.yml that can be started by hand keeps the old behaviour: say so, do not fail.
+          if gh workflow run checks.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"; then
+            echo "Started checks.yml on $BRANCH"
+          else
+            echo "::warning::could not start checks.yml on $BRANCH; a push by a person starts the PR's checks"
+          fi

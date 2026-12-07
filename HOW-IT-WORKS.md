@@ -143,4 +143,5 @@ For admins, and for how access is set up, see `SHARING-AND-ACCESS.md`.
 ## More guides
 
 Short guides on one topic each are in [guides/](guides/README.md): adding to the wiki, calls and
-commitments, asking the wiki, what to do when something goes wrong, and the words you may meet.
+commitments, asking the wiki, what to do when something goes wrong, the words you may meet, and where to make
+pages, decks and sites.

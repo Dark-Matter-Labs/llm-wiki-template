@@ -81,6 +81,24 @@ def main():
         check("a citation differing only by an invisible space or an accent's spelling resolves",
               r["ok"] == 2 and not r["drift"] and not r["absent"], str(r))
 
+    # Found 2026-12-03 in risk-lab-wiki: a model's README, never saved, was reported as path drift
+    # to raw/README.md, the folder's own note, only because the names matched. A role name such as
+    # README.md says nothing about which document it is, and a name held by two files is a guess.
+    with tempfile.TemporaryDirectory() as d:
+        root = pathlib.Path(d)
+        (root / "wiki").mkdir()
+        (root / "raw" / "a").mkdir(parents=True)
+        (root / "raw" / "b").mkdir()
+        (root / "raw" / "README.md").write_text("x")
+        (root / "raw" / "a" / "notes.md").write_text("x")
+        (root / "raw" / "b" / "notes.md").write_text("x")
+        (root / "wiki" / "p.md").write_text(page("sources:\n  - raw/model-v4/README.md\n  - raw/c/notes.md"))
+        check_sources.ROOT, check_sources.WIKI, check_sources.RAW = root, root / "wiki", root / "raw"
+        r = check_sources.audit()
+        check("a generic name such as README.md is never path drift", not r["drift"], str(r["drift"]))
+        check("a name two files share is not path drift", [x["cited"] for x in r["absent"]]
+              == ["raw/model-v4/README.md", "raw/c/notes.md"], str(r))
+
     print()
     if FAILED:
         print(f"{len(FAILED)} FAILED")
