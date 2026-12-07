@@ -101,6 +101,20 @@ def by_basename() -> "dict[str, list[str]]":
     return out
 
 
+# A role name says what a file is for, not which document it is. Added 2026-12-03, after a model's
+# README in risk-lab-wiki was "found" as raw/README.md, the folder's own note.
+GENERIC = {"readme", "index", "source", "license", "notes", "main", "manifest", "metadata"}
+
+
+def moved_to(base: dict, cited: str) -> "str | None":
+    """Where a cited file moved to, only when its name is specific and held by one file in raw/."""
+    name = cited.split("/")[-1]
+    found = base.get(name, [])
+    if len(found) != 1 or name.split(".")[0].lower() in GENERIC:
+        return None
+    return found[0]
+
+
 ITEM = re.compile(r'"([^"]*)"|\'([^\']*)\'|([^,\s][^,]*)')
 
 
@@ -149,8 +163,8 @@ def audit() -> dict:
         for s in declared_sources(p.read_text(encoding="utf-8")):
             if (ROOT / s).exists() or same_path(s) in present:
                 ok += 1
-            elif base.get(s.split("/")[-1]):
-                drift.append({"page": rel, "cited": s, "found_at": base[s.split("/")[-1]][0]})
+            elif moved_to(base, s):
+                drift.append({"page": rel, "cited": s, "found_at": moved_to(base, s)})
             else:
                 absent.append({"page": rel, "cited": s})
     return {"ok": ok, "drift": drift, "absent": absent}
@@ -169,7 +183,7 @@ def inline_estimate() -> dict:
                 if not s.startswith("raw/"):
                     continue
                 total += 1
-                if not (ROOT / s).exists() and not base.get(s.split("/")[-1]):
+                if not (ROOT / s).exists() and not moved_to(base, s):
                     miss += 1
     return {"total": total, "unresolved": miss}
 

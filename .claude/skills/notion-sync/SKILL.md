@@ -32,7 +32,7 @@ all.
 
 ## The join is a key, never a name
 
-`Options portfolio` carries a **`Wiki page`** URL property. That is the join, and it is the only
+The `Options` database (named `Options portfolio` until 2 December 2026) carries a **`Wiki page`** URL property. That is the join, and it is the only
 one that works.
 
 **Do not match rows to pages by title.** Tried on 2026-09-07 across all twenty rows and it
@@ -69,7 +69,7 @@ looks wrong against the book, report the disagreement — do not resolve it by p
 
 1. **Read the wiki side.** `wiki/xco-option-book-2026-summary.md` for the option book;
    `tools/goals.py` in the commons for the ledger.
-2. **Read the Notion side.** Fetch the `Options portfolio` database for its schema, then query the
+2. **Read the Notion side.** Fetch the `Options` database for its schema, then query the
    rows. Read the whole set before changing anything.
 3. **Report the differences** in four buckets: in the book but not the tracker · in the tracker
    but not the book · same row, disagreeing fields · rows with no `Wiki page`.

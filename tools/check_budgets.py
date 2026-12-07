@@ -27,7 +27,8 @@ Two more guards, added 3 December 2026 after one wiki stored 1.43 GB of history 
   spreadsheet, saved about 100 times in November 2026, came to about 61 MB. Adding one the first time is fine.
   Build it when the site deploys instead, keep it outside the wiki, or list it in `large_files_allowed`.
 - **a lens page**: nothing may be added or changed under a `lens/` or `my-lens/` folder in `docs/`. Lenses no
-  longer live inside a wiki; the Dino nest is the lens space (Gurden, 3 December 2026).
+  longer live inside a wiki; the Dino nest is the lens space (Gurden, 3 December 2026). A wiki that still uses
+  its own lens sets `"lens_pages_allowed": true` in design/budgets.json (Robyn's, at Gurden's word the same day).
 - **`files`**, optional: a byte budget for any one file every session must read, such as `wiki/status.md`.
 
 The budgets live in `design/budgets.json`, one per wiki, because each wiki's CLAUDE.md is its own. A budget is
@@ -117,7 +118,7 @@ def file_problems(root: pathlib.Path, names: list, b: dict, modified: set | None
     for n in names:
         if n in allowed:
             continue
-        if LENS_PAGE.match(n):
+        if LENS_PAGE.match(n) and not b.get("lens_pages_allowed"):
             out.append(f"{n} is a lens page. Lenses no longer live inside a wiki: the Dino nest is the lens space "
                        "(3 December 2026). Leave it out of this proposal")
             continue

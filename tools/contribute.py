@@ -26,11 +26,17 @@ inherit a consensus it was never party to. So:
 
     machine    -> machine     (nobody has stood behind it anywhere)
     self       -> self        (the author still stands behind it; that travels)
-    self, by default -> machine (`validation_note: default`: the owner never read it through)
     peer       -> self        (re-earn it here)
     collective -> self        (re-earn it here)
 
 The author's own confirmation is portable. Other people's is not.
+
+The author, by default (Gurden, 3 December 2026, after the xCO pilot in xco-team-wiki#468).
+A page sent to a commons that would land at `machine` lands as `self` with
+`validation_note: default`, signed by its existing backers or else this wiki's owner: the
+author sent it, so the author stands behind it until they read it through. A critical page
+(a budget, a commitment, a named person, contested, a decision), a dormant page and a
+scheduled job's output still land at `machine`. Sharing with one person is unchanged.
 
 Usage:
   python3 tools/contribute.py <slug> [<slug> ...]      # stage into contrib/
@@ -64,6 +70,7 @@ import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_frontmatter  # noqa: E402
+import validation_sweep  # noqa: E402
 import export            # noqa: E402
 import export_shared     # noqa: E402
 import share_packet      # noqa: E402
@@ -454,11 +461,13 @@ def unlink_missing(text, known_keys):
     return export.WIKILINK_RE.sub(repl, text), missing
 
 
-def build_bundle(wiki_dir, slugs, contributed_by, rev, existing=None, person=None, origin=None):
+def build_bundle(wiki_dir, slugs, contributed_by, rev, existing=None, person=None, origin=None,
+                 owner=None):
     """Return {relpath: text} for the staged contribution, or raise ValueError.
 
     `existing` maps title_key -> the commons' own filename, for pages it already holds.
     `person` = {"wiki": ..., "owner": ...} sends the pages to one person's wiki instead.
+    `owner` is this wiki's owner login, who signs a page that arrives backed by default.
     """
     existing = existing or {}
     origin = origin or ORIGIN
@@ -516,14 +525,25 @@ def build_bundle(wiki_dir, slugs, contributed_by, rev, existing=None, person=Non
         # Validation travels with the names behind it, or not at all. `self` without
         # `validated_by` fails the commons' own schema check, so a stood-behind page used to
         # land red (review, 2026-09-29); one with nobody named was never really stood behind.
-        # A default self is Claude's, set at the owner's request. A commons stays at machine until a person there acts.
-        if (rebased != "machine" and not backers) or fm.get("validation_note") == "default":
+        default = fm.get("validation_note") == "default"
+        if (rebased != "machine" and not backers) or default:
             rebased = "machine"
+        # The author, by default: see the module docstring. Critical pages wait for the author's own yes.
+        if not person and rebased == "machine":
+            backers = backers if default else []
+            backers = backers or ([owner] if owner else [])
+            why = validation_sweep.critical(fm, export_shared._read(path).split("---", 2)[1], _body, slug)
+            if (backers and why in (None, "already names someone") and fm.get("status") != "dormant"
+                    and fm.get("derivation") != "derivative"):
+                rebased, default = "self", True
+                fm = dict(fm, validated_at=datetime.date.today().isoformat())
         prov = [f"validation: {rebased}"]
         if rebased != "machine":
             prov.append(f"validated_by: {export_shared._yaml_list([clean(str(b)) for b in backers])}")
             if fm.get("validated_at"):
                 prov.append(f"validated_at: {export_shared._yaml_scalar(clean(str(fm['validated_at'])))}")
+            if default:
+                prov.append("validation_note: default")
         if person:
             prov += [f"shared_by: {contributed_by}",
                      f"from_wiki: {origin}",
@@ -791,7 +811,8 @@ def main(argv=None):
     existing = {title_key(t): s for t, s in (theirs or {}).items()
                 if isinstance(s, str) and SAFE_NAME_RE.fullmatch(s)}
     try:
-        bundle = build_bundle(args.wiki, args.slugs, args.by, rev, existing, person, origin)
+        bundle = build_bundle(args.wiki, args.slugs, args.by, rev, existing, person, origin,
+                              topology().get("owner"))
         packet = share_packet.make(bundle, args.by, origin, commons) if args.packet else None
     except ValueError as e:
         print(f"error: {e}", file=sys.stderr)

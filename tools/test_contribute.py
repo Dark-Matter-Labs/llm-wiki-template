@@ -367,8 +367,35 @@ def main():
               self_text.split("---")[1][-160:])
         check("self with nobody named is re-based to machine, never passed on unbacked",
               val_of("self-unnamed") == "machine", f"got {val_of('self-unnamed')}")
-        check("a default self lands as machine: nobody there has stood behind it",
-              val_of("self-default") == "machine", f"got {val_of('self-default')}")
+        dflt = build(["self-default"])["wiki/a-default-self-page.md"]
+        check("a default self travels as a default self, signed by the same person",
+              "validation: self" in dflt and "validated_by: [Indy]" in dflt
+              and "validation_note: default" in dflt, dflt.split("---")[1][-200:])
+        check("a page someone confirmed does not gain the default note",
+              "validation_note" not in self_text)
+
+        # --- the author, by default (3 December 2026) -----------------------
+        for slug, title, swap in (("a-commitment", "A Commitment Page", ("type: concept", "type: commitment")),
+                                  ("a-dormant", "A Dormant Page", ("status: draft", "status: dormant"))):
+            write(wiki, slug, title, vis="internal")
+            page = os.path.join(wiki, slug + ".md")
+            with open(page, encoding="utf-8") as fh:
+                text = fh.read().replace(*swap, 1)
+            with open(page, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        owned = C.build_bundle(wiki, ["another-shared", "a-commitment", "a-dormant", "self-unnamed"],
+                               "tester", "abc1234", owner="indy-ops")
+        mine = owned["wiki/another-shared.md"]
+        check("with an owner, a machine page arrives with its author behind it by default",
+              "validation: self" in mine and "validated_by: [indy-ops]" in mine
+              and "validation_note: default" in mine, mine.split("---")[1][-200:])
+        check("self with nobody named takes the owner, by default",
+              "validated_by: [indy-ops]" in owned["wiki/self-with-nobody-named.md"])
+        check("a critical page still arrives at machine",
+              "validation: machine" in owned["wiki/a-commitment-page.md"],
+              owned["wiki/a-commitment-page.md"].split("---")[1][-200:])
+        check("a dormant page still arrives at machine",
+              "validation: machine" in owned["wiki/a-dormant-page.md"])
         try:
             build(["odd-tier"]); ok = False; why = "no error raised"
         except ValueError as e:

@@ -245,12 +245,18 @@ all-clear. Run the sync workflow to enable the check.)*
 the commons would inherit a consensus it was never party to. So the tool re-bases:
 
 ```
-machine    -> machine     nobody has stood behind it anywhere
-self       -> self        the author still stands behind it; that travels
-self, default -> machine  the owner never read it through (validation_note: default)
-peer       -> self        re-earn it in the commons
-collective -> self        re-earn it in the commons
+machine    -> self, default   the author sent it in, so the author stands behind it by default
+self       -> self            the author still stands behind it; that travels
+self, default -> self, default  still not read through (validation_note: default)
+peer       -> self            re-earn it in the commons
+collective -> self            re-earn it in the commons
 ```
+
+**The author, by default** (Gurden, 3 December 2026, after the xCO pilot). A default `self` is
+signed by the page's existing backers, or else this wiki's owner from `design/federation.json`.
+These still arrive at `machine`: a critical page (a budget, a commitment, a named person,
+contested, a decision), a dormant page, and a scheduled job's output. Sharing with one person
+is unchanged.
 
 **Do not override this.** If a page was peer-reviewed here, say so in the PR body — that is
 useful context for the reviewer, and it is not the same as asserting the commons agreed.
