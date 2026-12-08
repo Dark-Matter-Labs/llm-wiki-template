@@ -46,6 +46,13 @@ names, files the notes and proposes the change.
    was left out, such as small talk, personal parts or the transcript tab. Never edit a raw file
    after you save it. Where this wiki's `.gitignore` covers `raw/*.md`, the source stays on this
    machine, and the page cites it by filename.
+   **A meeting tool's notes are not the call** (Prateek's rule 78, 12 November 2026, taken to every wiki on 7
+   December 2026). Gemini's, Otter's or Fireflies' notes are one model's reading. They get owners, figures and
+   framings wrong. File the call from its transcript, and use the notes only to find your way. Gemini keeps the
+   transcript in the notes doc's Transcript tab: save it with the notes, in the same file or beside it with the
+   same date in its name. Where the notes and the transcript differ, the transcript wins. If no transcript
+   exists, put this line under **Present**: "Notes only: not checked against a transcript." Keep such a page's
+   `confidence` at medium or below.
 5. **Check every name against the wiki.** Run `python3 tools/search.py "<name>"` for each person,
    project and place. Link the names that match a page. Where a transcript probably misheard a name,
    write it as given and add "(probably X, unconfirmed)". Never correct a name silently. Ask the
@@ -89,7 +96,9 @@ names, files the notes and proposes the change.
    person later sets it to done, dropped or moved.
 8. **Cascade, as the ingest skill says.** Update the entity and project pages the call touches,
    the index, and today's log: `## [YYYY-MM-DD] ingest | <call title>`.
-9. **Rebuild the stand-up page.** Where this wiki has `tools/open_for_standup.py`, run it after
+9. **Check for notes-only pages.** Run `python3 tools/notes_only.py --check`, where this wiki has it. It
+   fails on a new page that rests only on a meeting tool's notes and does not say so. Fix what it names.
+10. **Rebuild the stand-up page.** Where this wiki has `tools/open_for_standup.py`, run it after
    filing.
 10. **Run the checks this wiki has.** Run `tools/house_rules.py`, `tools/quote_check.py --check` on
     each page you wrote, `tools/check_prose.py --check` and `tools/wiki_context.py`. Fix what they find before

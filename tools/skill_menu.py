@@ -34,6 +34,8 @@ MENU = {
                         "File this call everywhere: {x}.", "Which call, and which wikis?"),
     "work-through": ("Behind the scenes", "Work through the list", "Does what's waiting until something needs you, then asks once.",
                      "Work through the list.", None),
+    "fix-clash": ("Behind the scenes", "Fix a clash on a draft", "Brings a waiting draft up to date with the wiki, keeping both sides' work.",
+                  "Fix the clash on {x}.", "Which draft?"),
     "call-notes": ("Add", "File call notes", "Files a week's project calls, with what was decided and who said yes to what.",
                    "Do the call notes for {x}.", "Which calls, or which week?"),
     "query": ("Ask and think", "Ask your wiki", "Answer a question from what the wiki holds, with its sources.",

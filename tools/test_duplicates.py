@@ -56,6 +56,10 @@ def main():
         page(root, "trust.md", "Salmon Trust", type_="entity")
         page(root, "a.md", "Alpha Standard")
         page(root, "a2.md", "Alpha Standard Restated", extra='same_as: ["Alpha Standard"]\n')
+        page(root, "su1.md", "Summary: xCO weekly stand-up (19 October 2026)")
+        page(root, "su2.md", "Summary: xCO weekly stand-up (2 November 2026)")
+        page(root, "rp1.md", "Research prompts (philanthropy archetype)")
+        page(root, "rp2.md", "Research prompts (place-based archetype)")
         v = verdicts(root)
 
         check("a title and its acronym form are a fold candidate",
@@ -72,6 +76,12 @@ def main():
               not any("Salmon Trust (account)" in k for k in v), str(v))
         check("pages already joined with same_as are not a candidate",
               frozenset(("Alpha Standard", "Alpha Standard Restated")) not in v, str(v))
+        check("a dated series is never folded (added 7 December 2026)",
+              v.get(frozenset(("Summary: xCO weekly stand-up (19 October 2026)",
+                               "Summary: xCO weekly stand-up (2 November 2026)"))) == "never fold", str(v))
+        check("two titles with different bracketed asides are a check, not a fold",
+              v.get(frozenset(("Research prompts (philanthropy archetype)",
+                               "Research prompts (place-based archetype)"))) == "check", str(v))
         check("unrelated titles are never paired",
               not any("Nobody Can Save the Salmon" in k and "Alpha Standard" in k for k in v))
 

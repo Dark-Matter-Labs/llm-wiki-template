@@ -32,7 +32,8 @@ from rebuild_bookkeeping import rebuild
 REPORT_FIRST_LINE = "Contains private page titles and descriptions. Do not paste it into a proposal or its description."
 ROW = re.compile(r"^- \[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*(?:—|:|-)\s*(.*)$")
 HEADING_COUNT = re.compile(r"^(## .*?)\s*\(\d+\)\s*$")  # only ## headings, as the brief says
-LISTISH = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+[*_]{0,3}\[\[")  # also `- **[[Title]]**`, which ROW cannot read
+# also `- **[[Title]]**` and `- [Title](page.md)`, which ROW cannot read: left unread, their pages would get shelf: none
+LISTISH = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+[*_]{0,3}\[(?:\[|[^\]]+\]\()")
 POINTER_COUNT = re.compile(r" · \d+ pages?\b")
 COUNT_LINE = re.compile(r"\b\d+ (pages|source summaries|summaries|entities|concepts)\b")
 LONG = 200

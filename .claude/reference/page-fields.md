@@ -231,7 +231,9 @@ Run `python3 tools/contradictions.py` to see what is open.
 
 - **`confidence`** reflects how well-supported the page is. A page built from one
   source is `low`; a synthesis confirmed across several sources is `high`. This lets
-  the lint pass find pages that need re-examination when new sources arrive.
+  the lint pass find pages that need re-examination when new sources arrive. A page whose only
+  sources are a meeting tool's notes, with no transcript, is never `high`, and says "Notes only:
+  not checked against a transcript." (7 December 2026; `tools/notes_only.py`).
 - **Cross-links** use `[[Page Title]]` wiki-link style so the graph stays navigable.
   Two ways a link silently dies, both found in the 2026-08-10 lint: **never split a wiki-link across
   a newline** (the schema check now catches this), and **never use an aliased link inside a markdown

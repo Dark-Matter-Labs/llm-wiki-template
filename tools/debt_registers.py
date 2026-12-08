@@ -10,7 +10,8 @@
 Several checks keep a register of problems they let through on purpose, so a save is not blocked by old debt:
 `tools/sources-baseline.json` (sources a page cites that are not in raw/), `tools/links-baseline.json` (links to
 pages that do not exist), `tools/drift-baseline.json` (shared files whose copies disagree) and
-`tools/prose-baseline.json` (house-style findings in older pages). Each one says it "must only ever shrink".
+`tools/prose-baseline.json` (house-style findings in older pages) and `tools/notes-only-baseline.json` (pages that
+rest only on a meeting tool's notes, from `notes_only.py`, added 7 December 2026). Each one says it "must only ever shrink".
 
 Nothing ever asked a person to shrink them. On 6 December 2026, indy's sources register had listed the same 30
 missing sources since 12 October, and its drift register had grown from 33 to 35. xco-team-wiki listed 498
@@ -74,6 +75,13 @@ KNOWN = {
         # The shared layer is the steward's, so its drift is decided once, in the wiki the layer is copied from.
         # Every other wiki counts it and never asks its owner.
         "source_only": True,
+    },
+    "notes": {
+        "file": "tools/notes-only-baseline.json",
+        "what": "A page rests only on a meeting tool's notes and does not say so",
+        "choices": ["find the transcript, save it in raw/ and check the page against it",
+                    "add the line \"Notes only: not checked against a transcript.\"",
+                    "keep it as it is (say why)"],
     },
     "prose": {
         "file": "tools/prose-baseline.json",

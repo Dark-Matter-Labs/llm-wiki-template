@@ -13,6 +13,9 @@ brief for Claude. They were filed in two different shapes, so a reader could not
 asked for a shared skill so that every option's guide reads the same way. This is the first of the d.INO design
 skills. The others (checking an asset against a guide, making an on-brand brief) will read pages in this shape.
 
+On 7 December 2026 Gurden asked for two parts of Google's DESIGN.md format, read in VoltAgent/awesome-design-md.
+One is a "Do and don't" section with exact limits. The other is a file that design agents can read.
+
 ## Which guide a wiki follows
 
 Each federation, option and position keeps its own guide. No guide is sent to every wiki.
@@ -42,9 +45,12 @@ which guide applies, answer from this list and the wiki's `design/federation.jso
    "<Project> visual guide". Every colour, size, weight and rule carries a locator: section, heading or file.
 5. **Credit the maker as the source names them.** If only the owner says who made it, write "(maker named by
    <owner>)". If nobody does, write "Maker not stated". Never guess.
-6. **Cascade.** Link the project's page, the organisation's page and any other guide the project follows. Add one
+6. **Make it readable by design agents.** Where the guide has a token file, generate a `DESIGN.md` from it
+   with a script. Never write one by hand. xCO's comes from `tools/build_tokens.py`. Name its place under
+   "For builders".
+7. **Cascade.** Link the project's page, the organisation's page and any other guide the project follows. Add one
    index row and a log entry: `## [YYYY-MM-DD] ingest | <Project> visual guide`.
-7. **Run the checks and propose.** Run `tools/house_rules.py` and `tools/quote_check.py --check` on the page.
+8. **Run the checks and propose.** Run `tools/house_rules.py` and `tools/quote_check.py --check` on the page.
    Finish as `.claude/rules/pushing.md` and `finishing.md` say.
 
 ## The page's shape
@@ -64,9 +70,13 @@ Use these sections, in this order. Write "Not in the guide." under any the sourc
 8. **Motion.** What moves, how fast, and what happens when a reader asks for reduced motion.
 9. **Voice.** Only what the visual guide itself says. Link the writing guide this project follows rather than
    restating it.
-10. **For builders.** Where the token files, fonts, logo files and any brief or prompts for Claude live, and their
-    formats.
-11. **Open questions.** Inconsistencies inside the guide, a maker or licence not stated, and values that disagree
+10. **Do and don't.** The guide's own rules, as short paired lines with exact limits: "one accent per card",
+    "no weight above 600". Quote each with its locator. Include the choices that would look like slop tells
+    elsewhere, such as a monospace label or a gradient field, and say they are chosen. The `design-brief` critic
+    checks a design against this list.
+11. **For builders.** Where the token files, fonts, logo files, any `DESIGN.md` and any brief or prompts for Claude
+    live, and their formats.
+12. **Open questions.** Inconsistencies inside the guide, a maker or licence not stated, and values that disagree
     with another guide the project follows.
 
 ## Hard rules

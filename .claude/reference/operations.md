@@ -18,6 +18,7 @@ In plain-English terms, here is when each fires:
 | "run the weekly check" (where this wiki has the skill; it needs the whole `raw/` library on this machine) | `weekly-check` |
 | "catch me up", "what's new", "weekly summary" (read the latest Thursday digest in `wiki/digest/` first: `tools/weekly_digest.py` has counted the week) | `brief`   |
 | "I have a new idea / project", "help me think"     | `office-hours` |
+| "do deep research on…", "research this properly"   | `deep-research` |
 | "sharpen this", "test my idea", "make this defensible" (questions only, no answers) | `office-hours`, sharpen mode |
 | "set up a wiki for X", "onboard a new option", "Santiago needs its own wiki" | `onboard` |
 | "is this ready to publish / share externally"      | `publish-check` |
@@ -47,6 +48,7 @@ In plain-English terms, here is when each fires:
 | "do the call notes", "file my call notes", "here are the notes from the call" | `call-notes` |
 | "file this everywhere", "put this in my wiki and the team wiki" | `file-everywhere` |
 | "work through the list", "keep going", "just do what's next" | `work-through` |
+| "fix the clash", "my draft can't be saved", "merge conflicts on <draft>" | `fix-clash` |
 | "update the overview", "the overview is out of date" — and when lint names overview drift | `overview-refresh` |
 | "update my commitments", "that's done", "what am I on the hook for" | `my-commitments` |
 | "from now on…", "always…", "make that a rule", "what rules have I set" | `rulings` |

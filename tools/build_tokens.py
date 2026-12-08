@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
-build_tokens.py — generate docs/assets/xco-tokens.css from design/xco.tokens.json.
+build_tokens.py — generate docs/assets/xco-tokens.css and design/DESIGN.md from design/xco.tokens.json.
+
+DESIGN.md is the same tokens in Google's DESIGN.md shape (a values block, then plain sections), so any
+design agent can build in xCO from one file. Added 7 December 2026 after reading VoltAgent/awesome-design-md.
 
 The JSON is the source of truth. The CSS is derived and must never be hand-edited;
 `--check` fails if the committed CSS has drifted from the JSON, so CI catches an
@@ -24,7 +27,7 @@ and `[data-register="inverse"]` always carries the other one.
 
 Usage:
   python3 tools/build_tokens.py            # write the CSS
-  python3 tools/build_tokens.py --check    # exit 1 if the CSS is out of date
+  python3 tools/build_tokens.py --check    # exit 1 if the CSS or DESIGN.md is out of date
 """
 
 import argparse
@@ -36,6 +39,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "design", "xco.tokens.json")
 OUT = os.path.join(HERE, "..", "docs", "assets", "xco-tokens.css")
+DESIGN_MD = os.path.join(HERE, "..", "design", "DESIGN.md")
 
 ALIAS = re.compile(r"^\{([a-zA-Z0-9_.]+)\}$")
 
@@ -291,6 +295,203 @@ def render():
 """
 
 
+# --- DESIGN.md -------------------------------------------------------------------
+# Every colour gets one short name, used in the values block and as {colors.name} in the prose,
+# so a hex code appears once. Names come from the token path; nothing here invents a value.
+COLOR_GROUPS = (
+    ("semantic.surface", "surface"), ("semantic.text", "text"), ("semantic.border", "border"),
+    ("semantic.accent", "accent"), ("semantic.meaning", "meaning"), ("semantic.tint", "tint"),
+    ("semantic.orientation", "orient"), ("domain", "domain"),
+)
+# The space description says these steps are apparatus, "NOT a second scale", so they stay out.
+APPARATUS_SPACE = {"025", "075", "250", "500", "1000", "2400"}
+
+
+def _desc(doc, path):
+    node = doc
+    for k in path.split("."):
+        node = node.get(k, {}) if isinstance(node, dict) else {}
+    return node.get("$description", "") if isinstance(node, dict) else ""
+
+
+def _under(doc, prefix):
+    n = len(prefix.split("."))
+    return [(p[n:], v) for p, v in walk(doc) if ".".join(p).startswith(prefix + ".")]
+
+
+def _colors(doc, index):
+    out = []
+    for prefix, short in COLOR_GROUPS:
+        for tail, raw in _under(doc, prefix):
+            if short == "domain" and tail[-1] not in ("base", "ink", "tint"):
+                continue
+            parts = [short] + [t for t in tail if t != "base"]
+            out.append(("-".join(parts), resolve(raw, index),
+                        _desc(doc, ".".join((prefix,) + tail))))
+    return out
+
+
+def _yaml_str(v):
+    return '"' + str(v).replace('"', "'") + '"'
+
+
+def render_design_md():
+    doc = load()
+    index = build_index(doc)
+    meta = doc["$extensions"]["org.xco"]
+    rm, ac = meta["registerModel"], meta["accessibilityContract"]
+    colors = _colors(doc, index)
+    ref = {name: f"`{{colors.{name}}}` ({value})" for name, value, _ in colors}
+
+    fm = ["---", "version: alpha", "name: xCO",
+          "description: " + _yaml_str("xCO's design tokens: warm paper, blue-black ink, one ember accent, "
+                                      "and meaning colours that always travel with a text marker and a shape."),
+          "", "colors:"]
+    fm += [f"  {n}: {_yaml_str(v)}" for n, v, _ in colors]
+    fm += ["", "typography:"]
+    for tail, raw in _under(doc, "primitive.font.family"):
+        fm += [f"  {tail[0]}:", f"    fontFamily: {_yaml_str(resolve(raw, index))}"]
+    fm += ["", "rounded:"]
+    fm += [f"  {t[0]}: {resolve(v, index)}" for t, v in _under(doc, "primitive.radius")]
+    fm += ["", "spacing:"]
+    fm += [f'  "{t[0]}": {resolve(v, index)}' for t, v in _under(doc, "primitive.space")
+           if t[0] not in APPARATUS_SPACE]
+    fm.append("---")
+
+    def table(head, rows):
+        return "\n".join(["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+                         + ["| " + " | ".join(r) + " |" for r in rows])
+
+    def colour_rows(short):
+        return [(ref[n], d or "—") for n, _, d in colors if n == short or n.startswith(short + "-")]
+
+    def scale(prefix):
+        return ", ".join(f"{t[-1]} {resolve(v, index)}" for t, v in _under(doc, prefix))
+
+    second = []
+    for tail, raw in _under(doc, "component.meaning"):
+        if tail[-1] == "marker":
+            shape = index.get(f"component.meaning.{tail[0]}.shape", "—")
+            second.append((ref.get(f"meaning-{tail[0]}", tail[0]), f"`{raw}`", shape))
+    standing = [(f"`{raw}`", index.get(f"component.epistemicStanding.{t[0]}.lineCue", "—"))
+                for t, raw in _under(doc, "component.epistemicStanding") if t[-1] == "marker"]
+    domains = [(ref[f"domain-{d}"], f"`{index[f'domain.{d}.marker']}`", index[f"domain.{d}.shape"])
+               for d in ("bio", "inst", "tech", "culture") if f"domain.{d}.marker" in index]
+    inverse = [(".".join(t), f"`{resolve(v, index)}`", _desc(doc, "register.inverse." + ".".join(t)) or "—")
+               for t, v in _under(doc, "register.inverse")]
+
+    dont = [f"- {r}" for r in ac["rules"]] + ["", "From the token descriptions:", ""]
+    for path in ("semantic.surface.structural", "semantic.border.default", "semantic.accent.surface",
+                 "semantic.orientation", "primitive.space"):
+        d = _desc(doc, path)
+        if d:
+            dont.append(f"- `{path}`: {d}")
+
+    body = f"""
+<!-- Generated from design/xco.tokens.json by tools/build_tokens.py. Do not edit; edit the JSON and re-run. -->
+
+# xCO design tokens, for design agents
+
+Version {meta['version']}, {meta['status']}, dated {meta['date']}. Palette: {meta.get('repaintedTo', 'not stated')}
+
+This file holds what the token source states, and nothing more. The xCO visual guide, filed in the xCO team wiki
+as "xCO Visual Identity — Dusk Tritone", wins wherever the two differ.
+
+## Overview
+
+{rm['principle']}
+
+- **Register (authored):** {rm['register']}
+- **Theme (the reader's):** {rm['theme']}
+- **How they meet:** {rm['resolution']}
+
+## Colors
+
+Ground and text:
+
+{table(("Token", "Role"), colour_rows("surface") + colour_rows("text"))}
+
+Borders:
+
+{table(("Token", "Role"), colour_rows("border"))}
+
+The accent. {_desc(doc, "semantic.accent")}
+
+{table(("Token", "Role"), colour_rows("accent"))}
+
+Meaning colours. {_desc(doc, "semantic.meaning")}
+
+{table(("Token", "Role"), colour_rows("meaning") + colour_rows("tint"))}
+
+Orientation. {_desc(doc, "semantic.orientation")}
+
+{table(("Token", "Role"), colour_rows("orient"))}
+
+Domains. {doc['domain'].get('$description', '')}
+
+{table(("Token", "Role"), colour_rows("domain"))}
+
+The inverse register. {doc['register'].get('$description', '')}
+
+{table(("Token", "Value", "Role"), inverse)}
+
+## Meaning needs a second channel
+
+Colour never carries meaning alone. Each meaning ships with its text marker and its shape.
+
+{table(("Colour", "Marker", "Shape"), second)}
+
+How sure a claim is shows in the line style:
+
+{table(("Marker", "Line"), standing)}
+
+Domains:
+
+{table(("Colour", "Marker", "Shape"), domains)}
+
+## Typography
+
+Families, from `primitive.font.family`. {_desc(doc, "primitive.font.family.serif")}
+
+{table(("Family", "Stack"), [(t[0], f"`{resolve(v, index)}`") for t, v in _under(doc, "primitive.font.family")])}
+
+- **Sizes:** {scale("primitive.font.size")}
+- **Line heights:** {scale("primitive.font.lineHeight")}
+- **Tracking:** {scale("primitive.font.tracking")}
+- **Weights:** {scale("primitive.font.weight")}
+
+## Layout
+
+- **Spacing:** {", ".join(f"{t[0]} {resolve(v, index)}" for t, v in _under(doc, "primitive.space") if t[0] not in APPARATUS_SPACE)}. {_desc(doc, "primitive.space")}
+- **Measures:** {scale("primitive.size")}
+- **Breakpoints:** {scale("primitive.breakpoint")}
+
+## Shapes
+
+- **Corners:** {scale("primitive.radius")}
+- **Strokes:** {scale("primitive.stroke")}
+
+## Motion
+
+- **Durations:** {scale("primitive.duration")}
+- **Easing:** {"; ".join(f"{t[-1]} `{resolve(v, index)}`" for t, v in _under(doc, "primitive.easing"))}
+- **Reduced motion:** the generated CSS sets every motion duration to `instant` when the reader asks for less motion.
+
+## Do's and Don'ts
+
+Enforced by `{ac['enforcement'].split(' ')[0]}`:
+
+{chr(10).join(dont)}
+
+## Known Gaps
+
+- {ac['knownLimit']}
+- The tokens hold no logo, imagery, illustration, component looks or voice. Read the xCO visual guide for those.
+- The font stacks use system fonts by rule: no webfonts. Read the guide for the licensed faces it names.
+"""
+    return "\n".join(fm) + "\n" + body
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Generate the token CSS from the JSON source.")
     ap.add_argument("--check", action="store_true",
@@ -299,14 +500,20 @@ def main(argv=None):
 
     try:
         css = render()
+        md = render_design_md()
     except ValueError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
 
     existing = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else None
+    existing_md = open(DESIGN_MD, encoding="utf-8").read() if os.path.exists(DESIGN_MD) else None
     if args.check:
+        if existing_md != md:
+            print("error: design/DESIGN.md is out of date with design/xco.tokens.json.\n"
+                  "       It is generated. Run: python3 tools/build_tokens.py", file=sys.stderr)
+            return 1
         if existing == css:
-            print("  tokens CSS is in sync with the JSON source.")
+            print("  tokens CSS and DESIGN.md are in sync with the JSON source.")
             return 0
         print("error: docs/assets/xco-tokens.css is out of date with design/xco.tokens.json.\n"
               "       The CSS is generated. Edit the JSON, then run:\n"
@@ -315,6 +522,8 @@ def main(argv=None):
 
     with open(OUT, "w", encoding="utf-8") as fh:
         fh.write(css)
+    with open(DESIGN_MD, "w", encoding="utf-8") as fh:
+        fh.write(md)
     n = css.count("--")
     print(f"  wrote {os.path.relpath(OUT)} — {n} declarations from {os.path.relpath(SRC)}")
     return 0

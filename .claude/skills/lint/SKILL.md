@@ -130,6 +130,18 @@ MAY fix frontmatter metadata when the correct value is unambiguous.
    never writes a verification mark; that stays with a person and `verification.py --sample 3`.
    Say how many it could not check on this machine and why, without counting them as failures.
 
+11. **Pages that rest only on meeting notes.** Run `python3 tools/notes_only.py`. It lists pages whose only
+   sources are a meeting tool's notes, with no transcript in `raw/`. Report how many do not say "Notes only: not
+   checked against a transcript.", and any at `confidence: high`. Propose, for each, finding the transcript or
+   adding the line. Apply none without approval. The ones already recorded come up on Monday as known problems,
+   through `tools/notes-only-baseline.json`.
+
+12. **How much wiki for the sources.** Run `python3 tools/compression_report.py`. It reports wiki words against
+   source words, pages per source, concept pages that rest on one source or none, and pages under 80 words.
+   Pages contributed from another wiki are counted apart. Report the ratio and the first few of each list as a
+   reading list. For a thin concept page, propose merging it into the page it belongs to, or finding a second
+   source. Apply none without approval. A ratio is not a fault, and a short page can be exactly right.
+
 ## Sources that changed
 
 A source in `raw/` is a snapshot of a page that keeps living: a post is edited, a deck gets a new version, a page
@@ -200,7 +212,9 @@ Overall: 🟢 healthy / 🟡 needs attention / 🔴 problems
 8. Dormancy — …
 9. Distance from sources — …
 10. Quotes against their sources — …
-11. What every session loads — `python3 tools/check_budgets.py`: always-loaded bytes and the largest skill, against their budget
+11. Pages on meeting notes only — …
+12. How much wiki for the sources — the ratio, thin concept pages, very short pages
+13. What every session loads — `python3 tools/check_budgets.py`: always-loaded bytes and the largest skill, against their budget
 
 Suggested next steps (which need your approval):
 1. …

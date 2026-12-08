@@ -250,6 +250,9 @@ def main():
     on_disk = open(bt.OUT, encoding="utf-8").read() if os.path.exists(bt.OUT) else ""
     check("docs/assets/xco-tokens.css matches the JSON source", css == on_disk,
           "run python3 tools/build_tokens.py")
+    md_disk = open(bt.DESIGN_MD, encoding="utf-8").read() if os.path.exists(bt.DESIGN_MD) else ""
+    check("design/DESIGN.md matches the JSON source", bt.render_design_md() == md_disk,
+          "run python3 tools/build_tokens.py")
 
     print()
     if FAILURES:
