@@ -262,7 +262,9 @@ def test_row_that_runs_over_lines_stops():
 def test_list_forms_at_a_block_edge_stop():
     for label, line in (("two spaces", "-  [[Sum One]] — x"), ("tab", "-\t[[Sum One]] — x"),
                         ("numbered", "1. [[Sum One]] — x"), ("bold", "- **[[Sum One]]** — x"),
-                        ("italic", "- _[[Sum One]]_ — x")):
+                        ("italic", "- _[[Sum One]]_ — x"),
+                        ("markdown link", "- [Sum One](sum-one-summary.md) — x"),
+                        ("bold markdown link", "- **[Sum One](sum-one-summary.md)** — x")):
         stops(f"{label} after the block", lambda r, line=line: put(r, "wiki/index/summaries.md", SUMMARIES + line + "\n"),
               "list line not in row form")
 

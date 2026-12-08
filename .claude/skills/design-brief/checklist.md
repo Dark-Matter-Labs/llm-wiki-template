@@ -37,5 +37,7 @@ applies.
 - **The Dm style guide** has lavender and periwinkle accents (8), and the Dm cards use blurred colour fields as
   backgrounds (5).
 
+Where a guide page has a "Do and don't" section (see `visual-guide`), it lists these choices. Read it first.
+
 Outside the place each guide covers, the same pattern is a tell again. If a guide's choice looks like a tell, raise
 it with the guide's owner. Never change a guide yourself.

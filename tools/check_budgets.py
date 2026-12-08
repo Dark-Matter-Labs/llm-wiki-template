@@ -30,6 +30,11 @@ Two more guards, added 3 December 2026 after one wiki stored 1.43 GB of history 
   longer live inside a wiki; the Dino nest is the lens space (Gurden, 3 December 2026). A wiki that still uses
   its own lens sets `"lens_pages_allowed": true` in design/budgets.json (Robyn's, at Gurden's word the same day).
 - **`files`**, optional: a byte budget for any one file every session must read, such as `wiki/status.md`.
+- **`startup_reads`**, optional (8 December 2026): files CLAUDE.md sends every session to read before working, such
+  as `instructions/wiki-rules.md`. They count toward **always loaded**, because that is what they are. Found that
+  day: one wiki's always-loaded figure was 22 KB while a session read about 74 KB before its first answer. The
+  report also names the other files CLAUDE.md mentions and does not count, so an owner can decide which belong in
+  the list. The tool never adds one itself: a file read only for one kind of work is not a startup read.
 
 The budgets live in `design/budgets.json`, one per wiki, because each wiki's CLAUDE.md is its own. A budget is
 raised on purpose, by editing that file in a proposed change that says why, never by the tool.
@@ -66,7 +71,25 @@ def description_bytes(skill_md: str) -> int:
     return len(d.group(1).strip().encode("utf-8")) if d else 0
 
 
-def measure(root: pathlib.Path = ROOT) -> dict:
+NAMED = re.compile(r"`([A-Za-z0-9_][A-Za-z0-9_./-]*\.md)`")
+NOT_STARTUP = (".claude/rules/", ".claude/reference/", ".claude/skills/", "raw/")
+
+
+def named_in_claude_md(root: pathlib.Path, declared=()) -> list:
+    """Files CLAUDE.md names in backticks that exist and are counted nowhere: candidates for startup_reads."""
+    p = root / "CLAUDE.md"
+    if not p.exists():
+        return []
+    seen = []
+    for n in NAMED.findall(p.read_text(encoding="utf-8", errors="replace")):
+        if (n in seen or n in declared or n.startswith(NOT_STARTUP) or n in ("CLAUDE.md", "wiki/index.md")
+                or not (root / n).is_file()):
+            continue
+        seen.append(n)
+    return seen
+
+
+def measure(root: pathlib.Path = ROOT, startup_reads=()) -> dict:
     size = lambda p: len(p.read_bytes()) if p.exists() else 0
     rules = sorted((root / ".claude" / "rules").glob("*.md"))
     skills = sorted((root / ".claude" / "skills").glob("*/SKILL.md"))
@@ -76,8 +99,10 @@ def measure(root: pathlib.Path = ROOT) -> dict:
         "claude_md": size(root / "CLAUDE.md"),
         "rules": sum(size(r) for r in rules),
         "skill_descriptions": sum(description_bytes(t) for t in texts.values()),
+        "startup_reads": sum(size(root / f) for f in startup_reads),
         "always_loaded": size(root / "CLAUDE.md") + sum(size(r) for r in rules)
-                         + sum(description_bytes(t) for t in texts.values()),
+                         + sum(description_bytes(t) for t in texts.values())
+                         + sum(size(root / f) for f in startup_reads),
         "largest_skill": len(texts[biggest].encode("utf-8")) if biggest else 0,
         "largest_skill_name": biggest.parent.name if biggest else "",
         "index_router": size(root / "wiki" / "index.md"),
@@ -158,7 +183,8 @@ def problems(m: dict, b: dict) -> list:
     out = []
     if m["always_loaded"] > b["always_loaded"]:
         out.append(f"always loaded is {m['always_loaded']:,} bytes, over its budget of {b['always_loaded']:,} "
-                   f"(CLAUDE.md {m['claude_md']:,}, rules {m['rules']:,}, skill descriptions {m['skill_descriptions']:,})")
+                   f"(CLAUDE.md {m['claude_md']:,}, rules {m['rules']:,}, skill descriptions {m['skill_descriptions']:,}"
+                   + (f", startup reads {m['startup_reads']:,}" if m.get("startup_reads") else "") + ")")
     if m["largest_skill"] > b["skill_body_max"]:
         out.append(f"the {m['largest_skill_name']} skill is {m['largest_skill']:,} bytes, over the {b['skill_body_max']:,} budget for one skill")
     # Opt-in: CLAUDE.md has every session read wiki/index.md first, so a wiki may budget it too (11 Nov 2026).
@@ -173,7 +199,10 @@ def main(argv=None) -> int:
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--init", action="store_true")
     a = ap.parse_args(argv)
-    m, path = measure(), ROOT / BUDGETS
+    path = ROOT / BUDGETS
+    b = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    startup = b.get("startup_reads", [])
+    m = measure(ROOT, startup)
     if a.init:
         if path.exists():
             print(f"{BUDGETS} already exists; edit it on purpose to change a budget.")
@@ -185,11 +214,20 @@ def main(argv=None) -> int:
     if not path.exists():
         print(f"no {BUDGETS} yet; run with --init to record today's sizes with headroom.")
         return 1 if a.check else 0
-    b = json.loads(path.read_text(encoding="utf-8"))
     found = problems(m, b) + file_problems(ROOT, changed_files(), b, modified_files())
     print(f"budgets — always loaded {m['always_loaded']:,} of {b['always_loaded']:,} bytes; "
           f"largest skill {m['largest_skill_name']} {m['largest_skill']:,} of {b['skill_body_max']:,}"
           + (f"; index {m['index_router']:,} of {b['index_router']:,}" if "index_router" in b else ""))
+    missing = [f for f in startup if not (ROOT / f).is_file()]
+    if missing:
+        print(f"  note  startup_reads names files that do not exist: {', '.join(missing)}")
+    if startup:
+        print(f"  counted as startup reads: {', '.join(startup)} ({m['startup_reads']:,} bytes)")
+    other = named_in_claude_md(ROOT, startup)
+    if other:
+        size = sum((ROOT / f).stat().st_size for f in other)
+        print(f"  not counted: CLAUDE.md also names {', '.join(other)} ({size:,} bytes). "
+              "If every session reads one before working, list it in startup_reads in design/budgets.json.")
     for p in found:
         print(f"  OVER  {p}")
     if found:

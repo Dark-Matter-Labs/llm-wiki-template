@@ -12,6 +12,7 @@ Short guides for people who use a wiki. Each one answers one question in plain w
 | [When something goes wrong](when-something-goes-wrong.md) | A check failed, a page will not open, or Claude says something "clashes". |
 | [Words you may meet](words-you-may-meet.md) | A word like "branch", "commit", "context" or "MCP" appears, and you want to know if it matters. |
 | [Pages, decks and sites](pages-decks-and-sites.md) | You want to make a page, deck, sheet or website, and need to know where it should live. |
+| [Sessions, projects and chats](working-in-claude-code.md) | You are unsure when to start a new session, archive one, or use a project. |
 
 These guides are shared by every wiki and are updated for all of them at once. To suggest a change,
 say so to Claude in your own wiki, and it is proposed for everyone.

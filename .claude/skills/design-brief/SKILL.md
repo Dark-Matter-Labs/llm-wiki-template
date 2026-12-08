@@ -29,6 +29,7 @@ its last step, the critic, checks what was made.
 
 1. Find the guide this wiki follows. `visual-guide` says which, by federation and project. Read that guide's page.
 2. Where the guide states a colour, a typeface or a rule, it wins over anything in this skill.
+   If the guide has a `DESIGN.md`, give it to the builder whole. xCO's is `design/DESIGN.md`.
 3. Name the subject, the reader and the one job the thing must do. Use the wiki's own pages for the subject.
    If the reader or the job is unclear, ask one question.
 4. Take how it should feel to the reader from the person, in their words. `imagine` hands this on.
@@ -46,7 +47,8 @@ its last step, the critic, checks what was made.
 
 Write the brief before any code. Keep it short:
 
-- **Palette:** four to six values, taken from the guide. Say what each colour means.
+- **Palette:** four to six values, taken from the guide. Name each by its token, such as `{colors.accent}`.
+  Write a hex code only where the guide has no token. Say what each colour means.
 - **Type:** the guide's faces, a scale and their weights.
 - **Layout:** one sentence and a rough sketch in text.
 - **The one bold thing:** the element a reader remembers. Everything else stays quiet.
@@ -80,7 +82,7 @@ A model that built a page is a poor judge of it: it knows the code and the histo
 wrote. So the critic works in a fresh context that sees only a screenshot.
 
 1. **Get the inputs.** A screenshot at laptop width, and one at phone width if the design is a page. Add the brief,
-   if there is one, and the guide page this wiki follows (see `visual-guide`).
+   if there is one, and the guide page this wiki follows (see `visual-guide`). Include its "Do and don't" section.
 2. **Use a fresh context.** Start a subagent where the tools allow it. Give it only the screenshots, the brief and
    the guide page. Never give it the code or the conversation.
 3. **Give it the critic prompt below, word for word.** Use the same prompt every round. Never tell it a target score.
@@ -104,7 +106,7 @@ The report gives, in this order:
 1. **Score:** a number out of 10, and one sentence on why.
 2. **Biggest gaps:** three at most, each with its fix.
 3. **Tells found:** each with its checklist number and where it is.
-4. **Off the guide:** each departure, with the guide's line it breaks. Mark a break the brief names as chosen, and
+4. **Off the guide:** each departure, with the guide's line it breaks. Check the "Do and don't" list line by line. Mark a break the brief names as chosen, and
    say whether it earns its place.
 5. **Cut:** the one thing to remove.
 

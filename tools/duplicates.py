@@ -38,11 +38,19 @@ VERSION = re.compile(r"\bv(?:ersion)?\s*\.?\s*\d+(?:\.\d+)*[a-z]?\b|\b(?:part|vo
                      r"|\b(?:19|20)\d{2}(?:-\d{2}){0,2}\b|\b(?:first|second|third|fourth|fifth)\s+(?:edition|statement|draft)\b",
                      re.I)
 PAREN = re.compile(r"\s*\(([^)]*)\)\s*")
+# A dated series ("stand-up (19 October 2026)" and "(2 November 2026)") is versions of one thing.
+# The year alone matched, so every pair in a weekly series looked like a fold. Added 7 December 2026.
+MONTHS = r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
+DATE = re.compile(rf"\b(?:\d{{1,2}}\s+)?(?:{MONTHS})\.?\s+(?:\d{{1,2}},?\s+)?(?:19|20)\d{{2}}\b", re.I)
 
 
 def versions(title):
-    return {re.sub(r"\s+", " ", v.lower().replace("version", "v")).replace("v ", "v").strip()
-            for v in VERSION.findall(title)}
+    found = [m.group(0) for m in DATE.finditer(title)] + VERSION.findall(DATE.sub(" ", title))
+    return {re.sub(r"\s+", " ", v.lower().replace("version", "v")).replace("v ", "v").strip() for v in found}
+
+
+def asides(title):
+    return {a.strip().lower() for a in PAREN.findall(DATE.sub(" ", title or "")) if a.strip()}
 
 
 def core(title):
@@ -72,6 +80,11 @@ def verdict(a, b, how):
     va, vb = versions(a), versions(b)
     if va != vb:
         return "never fold", "different versions of one thing: link them, and a person records superseded_by if one replaces the other"
+    # Two different bracketed asides name two different things ("(philanthropy archetype)" and
+    # "(place-based archetype)"). One aside alone is often an acronym, so that stays a fold.
+    aa, ab = asides(a), asides(b)
+    if how == "same" and aa and ab and aa != ab:
+        return "check", "different bracketed asides: read both; they usually name two different things"
     if how == "same":
         return "fold?", "may say the same thing twice: merge into one page if the bodies agree"
     # One title inside another is as often a different thing ("Civilization Options Fund" and

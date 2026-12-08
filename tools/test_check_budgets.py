@@ -35,6 +35,19 @@ def main() -> int:
         check("an oversized skill is reported by name", any("big skill" in p for p in B.problems(m3, b)))
         check("an index budget is ignored until a wiki sets one", B.problems(dict(m, index_router=10**6), b) == [])
         check("an index over its budget is reported", any("index.md" in p for p in B.problems(dict(m, index_router=9001), dict(b, index_router=9000))))
+        (root / "instructions").mkdir()
+        (root / "instructions" / "rules.md").write_text("w" * 4000)
+        (root / "EDITING.md").write_text("e" * 300)
+        (root / "CLAUDE.md").write_text("x" * 1000 + "\nRead `instructions/rules.md`, `EDITING.md`, `wiki/index.md`, "
+                                        "`.claude/reference/a.md` and `missing.md`.\n")
+        base = B.measure(root)["always_loaded"]
+        ms = B.measure(root, ["instructions/rules.md"])
+        check("a declared startup read counts toward always loaded", ms["always_loaded"] == base + 4000)
+        check("a startup read can push a wiki over its budget",
+              any("startup reads 4,000" in p for p in B.problems(ms, dict(b, always_loaded=base + 100))))
+        check("files CLAUDE.md names are offered, never counted",
+              B.named_in_claude_md(root) == ["instructions/rules.md", "EDITING.md"])
+        check("a declared file is not offered again", B.named_in_claude_md(root, ["instructions/rules.md"]) == ["EDITING.md"])
     with tempfile.TemporaryDirectory() as t:
         root = pathlib.Path(t)
         git = lambda *a: subprocess.run(["git", "-C", t, "-c", "user.name=t", "-c", "user.email=t@t", *a],

@@ -38,6 +38,12 @@ The single most important operation. Done well, the wiki compounds. Done lazily
    people/orgs/places/projects/tools it names, concepts it introduces or touches,
    and anything that contradicts or confirms what the wiki already holds.
 
+   **A call: read the transcript, not the notes.** A meeting tool's notes (Gemini, Otter, Fireflies) are one
+   model's reading of a call. Use them only to find your way, and take decisions, owners, figures and framings
+   from the transcript. If there is none, the summary says "Notes only: not checked against a transcript." and
+   its `confidence` stays at medium or below. The `call-notes` skill has the detail (Prateek's rule 78, taken
+   to every wiki on 7 December 2026). `python3 tools/notes_only.py --check` catches a page that misses it.
+
    **Give exact things a locator.** A figure, a date, a contract term or a quotation is cited
    with where it sits in the source (section, heading or page), so a later answer can read it
    fresh rather than trust the page's copy. Take such details from the source itself, never from
@@ -108,6 +114,9 @@ The single most important operation. Done well, the wiki compounds. Done lazily
      challenges it. If it contradicts an existing claim, **flag the contradiction on
      the page** rather than silently overwriting.
    - If no page exists and it's something you'd link to from elsewhere, create it.
+     **A new concept page needs one of three things** (added 8 December 2026): a second source, a decision
+     it changes, or the owner asking for it. Otherwise put the idea on the page it belongs to, and say so in the
+     report. Entities are not affected. `python3 tools/compression_report.py` lists concept pages on one source.
    - Add `[[wiki-links]]` in both directions so the graph stays connected.
 
    **Then check every quote you wrote:** `python3 tools/quote_check.py --check <each page you
