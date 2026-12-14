@@ -26,6 +26,8 @@ whether a citation was grounded (correlation 0.04), so no model is asked. For ea
   * **close** — the source has a passage at least 60% alike. Shown side by side: a light
     paraphrase inside quotation marks, or a misquote. A person decides which.
   * **not-found** — nothing in the source comes near. Read these first.
+  * **drops-negation** — every word is in the source, but a short cut (`...` or a bracketed change) leaves
+    out a "not", "never" or "no", so the quote may say the opposite of the source. Added 11 December 2026.
   * **unchecked** — the source is not on this machine, or is a kind of file this cannot read.
     Said plainly, and never counted as a failure.
 
@@ -89,6 +91,14 @@ ELLIPSIS = re.compile(r"\s*(?:\u2026|\.\.\.|\[\s*(?:\u2026|\.\.\.)\s*\])\s*")
 BRACKETED = re.compile(r"\S*\[[^\]]*\]\S*")   # an editor's change: "[T]he", "migrate[s]", "[the fund]"
 GAP_CHARS = 2500       # how far apart the parts of a quote either side of an ellipsis may sit
 BRACKET_CHARS = 40     # what a bracketed change may stand for: a word or a short phrase
+# A cut that drops a "not" turns a sentence round. From icm-architect's quotes.py (11 December 2026). Words are
+# compared after _norm, so "don't" is "dont". Only a short cut is read. A cut that turns a sentence round is a word
+# or two ("we will [not] reduce"). A cut between two negations ("not X ... not Y") turns nothing round. Tried on 11 December 2026 in indy-llm-wiki: reading the edges of longer cuts too
+# flagged 4 of 618 checkable quotes, and each one left out a whole clause without changing the meaning.
+NEGATION = {"never", "not", "no", "none", "nothing", "nobody", "without", "cannot", "neither", "nor", "hardly",
+            "cant", "dont", "doesnt", "didnt", "isnt", "arent", "wasnt", "werent", "wont", "wouldnt", "shouldnt",
+            "couldnt", "nt"}
+SHORT_CUT = 6          # words: a cut this short is read
 WIKILINK = re.compile(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]")
 TOKEN = re.compile("[^\\W_]+(?:[-\u2010\u2011'\u2019][^\\W_]+)*")
 UNIT_START = re.compile(r"^\s*(?:[-*+]|\d+\.)\s|^\s*\|")
@@ -394,24 +404,38 @@ def _parts(q: str) -> list:
     return out
 
 
-def _exact(q: str, joined: str) -> bool:
-    """Every part of the quote in the source, in order, each within its allowed gap of the last."""
+def _match(q: str, joined: str):
+    """(The words a cut leaves out, the first word after it) for each cut, when every part of the quote is in the source, in order, each within its
+    allowed gap of the last. None when it is not. A quote with no cut gives an empty list."""
     parts = _parts(q)
     if not parts:
-        return False
+        return None
     first, at, tries = f" {parts[0][0]} ", joined.find(f" {parts[0][0]} "), 0
     while at != -1 and tries < 2000:
-        end, ok = at + len(first) - 1, True
+        end, ok, gaps = at + len(first) - 1, True, []
         for part, gap in parts[1:]:
             nxt = joined.find(f" {part} ", end)
             if nxt == -1 or nxt - end > gap:
                 ok = False
                 break
+            gaps.append((joined[end:nxt].split(), part.split()[0]))
             end = nxt + len(part) + 1
         if ok:
-            return True
+            return gaps
         at, tries = joined.find(first, at + 1), tries + 1
-    return False
+    return None
+
+
+def _exact(q: str, joined: str) -> bool:
+    return _match(q, joined) is not None
+
+
+def dropped_negation(gaps: list) -> str:
+    """The first cut that leaves out a negation, as the words it leaves out; empty when none does."""
+    for g, after in gaps:
+        if len(g) <= SHORT_CUT and NEGATION.intersection(g) and after not in NEGATION:
+            return " ".join(g)
+    return ""
 
 
 def _spread(xs: list, n: int) -> list:
@@ -487,8 +511,10 @@ def _check_source(qs: list, text: str) -> dict:
     src = _Source(text)
     out = {}
     for k, q in enumerate(qs):
-        if _exact(q.quote, src.joined):
-            out[k] = ("found", 1.0, "")
+        gaps = _match(q.quote, src.joined)
+        if gaps is not None:
+            lost = dropped_negation(gaps)
+            out[k] = ("drops-negation", 1.0, f"the cut leaves out: {lost}") if lost else ("found", 1.0, "")
             continue
         qw = " ".join(w for w, _ in _parts(q.quote)).split()
         score, passage = _nearest(qw, src) if qw else (0.0, "")
@@ -497,7 +523,7 @@ def _check_source(qs: list, text: str) -> dict:
     return out
 
 
-RANK = {"found": 3, "close": 2, "not-found": 1}
+RANK = {"found": 4, "drops-negation": 3, "close": 2, "not-found": 1}
 
 
 def _combine(q: Quote, outcomes: list) -> Result:
@@ -547,7 +573,9 @@ def _listing(title: str, rows: list, limit: int):
         print(f"\n  {r.page}:{r.line}")
         print(f"    quote:   \"{_short(r.quote)}\"")
         print(f"    cites:   {r.source or ', '.join(r.sources)}")
-        if r.passage:
+        if r.verdict == "drops-negation":
+            print(f"    {r.passage}")
+        elif r.passage:
             print(f"    source:  \"{r.passage}\"   ({round(r.alike * 100)}% alike)")
 
 
@@ -558,6 +586,7 @@ def report(results: list, limit: int):
     print(f"  found word for word in the source   {n['found']:>5}")
     print(f"  worded differently from the source  {n['close']:>5}")
     print(f"  not in the cited source             {n['not-found']:>5}")
+    print(f"  a cut leaves out a negation         {n['drops-negation']:>5}")
     print(f"  could not check on this machine     {n['unchecked']:>5}")
     why = Counter(r.reason.split("; ")[0].rsplit(": ", 1)[-1] for r in results if r.verdict == "unchecked")
     for reason, count in why.most_common():
@@ -565,7 +594,8 @@ def report(results: list, limit: int):
     checked = len(results) - n["unchecked"]
     if checked:
         print(f"\n  Of the {checked} this machine could check, {round(100 * n['found'] / checked)}% are word for word.")
-    _listing("Not in the cited source, read these first", [r for r in results if r.verdict == "not-found"], limit)
+    _listing("A cut leaves out a negation, read these first", [r for r in results if r.verdict == "drops-negation"], limit)
+    _listing("Not in the cited source", [r for r in results if r.verdict == "not-found"], limit)
     close = sorted((r for r in results if r.verdict == "close"), key=lambda r: r.alike)
     _listing("Worded differently, a paraphrase or a misquote", close, limit)
     print("\nNothing here is a verification. A person reads the passage and decides; see verification.py.")
@@ -575,7 +605,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Is each quoted passage in the source it cites?")
     ap.add_argument("pages", nargs="*", help="pages to check (default: the whole wiki)")
     ap.add_argument("--root", default=str(ROOT))
-    ap.add_argument("--check", action="store_true", help="exit 1 if a quote is not in its cited source")
+    ap.add_argument("--check", action="store_true",
+                    help="exit 1 if a quote is not in its cited source, or a cut in it leaves out a negation")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--limit", type=int, default=20, help="rows to list in each section")
     args = ap.parse_args(argv)
@@ -584,7 +615,7 @@ def main(argv=None) -> int:
         print(json.dumps([asdict(r) for r in results], indent=1, ensure_ascii=False))
     else:
         report(results, args.limit)
-    return 1 if args.check and any(r.verdict == "not-found" for r in results) else 0
+    return 1 if args.check and any(r.verdict in ("not-found", "drops-negation") for r in results) else 0
 
 
 if __name__ == "__main__":

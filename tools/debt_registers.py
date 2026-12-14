@@ -83,6 +83,11 @@ KNOWN = {
                     "add the line \"Notes only: not checked against a transcript.\"",
                     "keep it as it is (say why)"],
     },
+    "names": {
+        "file": "tools/names-baseline.json",
+        "what": "A page uses a retired name or wording",
+        "choices": ["use the current name", "keep it: the line is history or a quotation (say so on the line)"],
+    },
     "prose": {
         "file": "tools/prose-baseline.json",
         "what": "House-style findings in older pages",

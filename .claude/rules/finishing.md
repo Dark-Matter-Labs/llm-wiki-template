@@ -8,7 +8,8 @@
    One question. Merge on a yes.
 4. If the answer is no, or there is no answer, leave it. Never send the owner to github.com to merge.
 
-**Where this wiki has `.claude/rules/save-first.md`, that rule replaces step 3** for the saves it covers.
+**Where this wiki has `.claude/rules/save-first.md`, that rule replaces step 3** for the saves it covers. To switch
+it on, read `.claude/reference/save-first.md`.
 
 **In a commons (`role: commons`), propose and stop.** A second person approves there; `contribute.py` exists for it.
 
@@ -18,6 +19,10 @@
 mention its top suggestion once, after doing what the person came for. At the end of a finished task, offer one
 next step, after "Shall I merge this?". The `coach` skill says how. Never a list of tips, never mid-task, never a
 repeat of one declined, never acting on a suggestion without a yes.
+
+**Start a new chat for each new task** (11 December 2026). Every message sends the whole chat again, so a long chat
+costs more with each turn, and people ran out of tokens in chats that ran for days. When a task is finished, say once:
+"For the next task, a new chat costs less." Never mid-task, and never twice in one chat.
 
 **This is not auto-merge.** Nothing merges without a person saying yes in that session. If the change is large or
 contested, say so and let the pull request sit.

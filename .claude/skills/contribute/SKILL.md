@@ -20,6 +20,12 @@ the team relies on, a summary others should not have to re-read the source for, 
 worth arguing with. Not for pushing everything you write into a shared space; a commons
 that mirrors one wiki is not a commons.
 
+## Reads
+
+- **Read:** the pages being shared. Then read the staged copies in `contrib/` (step 5).
+- **Do not read:** the commons' own pages, beyond what the tools report. Do not read the `.commons/` copies
+  whole, or other pages of this wiki.
+
 ## A push is permanent — spend the effort before it, not after
 
 Every guarantee below runs **before** the bundle leaves this repo, and that is not a

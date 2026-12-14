@@ -249,6 +249,42 @@ def open_proposals(slug):
     return out
 
 
+#: A proposal open this many days is named on the Monday list. Save first does not save the "ask first" kind,
+#: and in the pilot one wiki held 14 of them, the oldest nine days old (save-first review, 9 December 2026).
+WAITED_DAYS = 3
+
+
+def waited_long(props, today=None, days=WAITED_DAYS):
+    """Proposals opened more than `days` days ago, oldest first."""
+    today = today or dt.date.today()
+    out = []
+    for p in props:
+        try:
+            since = dt.date.fromisoformat(p.get("since") or "")
+        except ValueError:
+            continue
+        if (today - since).days > days:
+            out.append(p)
+    return sorted(out, key=lambda p: p["since"])
+
+
+def save_first_on(root=None) -> bool:
+    """True where this wiki's owner switched save first on (.claude/rules/save-first.md)."""
+    return ((root or ROOT_P) / ".claude" / "rules" / "save-first.md").exists()
+
+
+def _waited_line(m):
+    """One sentence on proposals that have waited too long, or None."""
+    late = m.get("waited_long") or []
+    if not late:
+        return None
+    line = f"{len(late)} of them have waited over {WAITED_DAYS} days, the oldest since {late[0]['since']}."
+    if m.get("save_first"):
+        line += (" Save first is on here, so these are changes that ask first."
+                 " Say \"work through the list\" to take them one at a time.")
+    return line
+
+
 def never_proposed(slug):
     """Work on a branch that no open or merged proposal covers.
 
@@ -595,14 +631,42 @@ def known_problems(oldest=5):
         return None
 
 
+def team_cards_held():
+    """Team contact cards whose holder no longer has access: {"checked": bool, "titles": [...]}.
+
+    None unless this wiki has team contacts on, so every other wiki's list is unchanged. The login list is the file
+    named by TEAM_LOGINS_FILE (one GitHub login per line, written by the workflow); without it, "not checked"."""
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import crm
+        team = crm.is_team(ROOT_P)
+    except Exception:  # noqa: BLE001 - an old wiki without crm.py shows nothing
+        return None
+    if not team:
+        return None
+    try:
+        path = os.environ.get("TEAM_LOGINS_FILE")
+        gone = crm.orphaned(crm.cards(ROOT_P), crm.read_logins(path) if path else None)
+    except Exception:  # noqa: BLE001 - in a team wiki a failure must say so, never look like "all fine"
+        return {"checked": False, "titles": []}
+    if gone is None:
+        return {"checked": False, "titles": []}
+    return {"checked": True, "titles": [c["title"] for c in gone], "lines": [crm.holder_line(c) for c in gone]}
+
+
 def gather(slug):
-    m = {"repo": slug, "proposals": open_proposals(slug), "never_proposed": [],
+    props = open_proposals(slug)
+    m = {"repo": slug, "proposals": props, "never_proposed": [],
+         "waited_long": waited_long(props), "save_first": save_first_on(),
          "known_problems": known_problems(),
          "decided": [], "unavailable": None, "stand_behind": nothing_stands_behind(),
          "held": held_here(), "customise": customisations_asked(),
          "suggestions": marked_suggestions(),
          "gone": contributed_but_gone(),
          "up": could_go_up()}
+    team = team_cards_held()
+    if team is not None:
+        m["team"] = team
     try:
         found = never_proposed(slug)
     except Unavailable as exc:
@@ -711,6 +775,8 @@ def render(m) -> str:
         for p in props:
             out.append(f"     {p['title'][:66]}")
             out.append(f"       {p['state']} · since {p['since']} · {p['url']}")
+        if _waited_line(m):
+            out.append(f"     {_waited_line(m)}")
         out.append("")
 
     if never:
@@ -816,12 +882,22 @@ def render(m) -> str:
         out.append("     what is broken is its pointer home.")
         out.append("")
 
+    tm = m.get("team")
+    if tm and not tm["checked"]:
+        out.append("  Could not check who holds the team's contact cards.")
+        out.append("")
+    elif tm and tm["titles"]:
+        out.append(f"  {len(tm['titles'])} team contact card(s) need a holder")
+        for t in tm["lines"][:10]:
+            out.append(f"     {t}")
+        out.append("")
+
     if m.get("unavailable"):
         out.append(f"  !! {m['unavailable']}")
         out.append("     So the list of work nobody put forward is NOT shown. It would have")
         out.append("     counted every piece of work, including everything already settled.")
         out.append("")
-    elif not props and not never and not (m.get("known_problems") or {}).get("oldest"):
+    elif not props and not never and not (m.get("known_problems") or {}).get("oldest") and not m.get("team"):
         out.append("  Nothing is waiting. Everything written has been proposed and settled.")
         out.append("")
 
@@ -850,6 +926,8 @@ def markdown(m, public_safe: bool = False) -> str:
         out += [f"## {len(props)} change(s) proposed, waiting for you", ""]
         for p in props:
             out.append(f"- **[{p['title']}]({p['url']})** — {p['state']}, since {p['since']}")
+        if _waited_line(m):
+            out += ["", _waited_line(m)]
         out.append("")
 
     if never:
@@ -1026,13 +1104,26 @@ def markdown(m, public_safe: bool = False) -> str:
             out.append(f"| … and {len(g['rows']) - 10} more | |")
         out.append("")
 
+    tm = m.get("team")
+    if tm and not tm["checked"]:
+        out += ["## Team contact cards were not checked", "",
+                "Could not check who holds the team's contact cards.", ""]
+    elif tm and tm["titles"]:
+        n = len(tm["titles"])
+        card_s, verb = ("team contact card", "needs") if n == 1 else ("team contact cards", "need")
+        out += [f"## {n} {card_s} {verb} a holder", ""]
+        if public_safe:
+            out += [f"{n} {card_s} {verb} a holder. Who takes {'it' if n == 1 else 'them'}?", ""]
+        else:
+            out += [f"{t}  " for t in tm["lines"]] + [""]
+
     if m.get("unavailable"):
         out += ["## Part of this list could not be worked out", "",
                 f"**{m['unavailable']}**", "",
                 "The list of work nobody put forward is deliberately not shown rather than "
                 "shown wrong: without that answer it would count everything, including work "
                 "that was settled months ago.", ""]
-    elif not props and not never and not (m.get("known_problems") or {}).get("oldest"):
+    elif not props and not never and not (m.get("known_problems") or {}).get("oldest") and not m.get("team"):
         out += ["## Nothing is waiting", "",
                 "Everything written has been put forward and settled.", ""]
 

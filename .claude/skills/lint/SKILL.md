@@ -9,6 +9,13 @@ A wiki rots when maintenance lags. This pass keeps it healthy. You **report and
 propose**; you do not delete pages or rewrite content without the owner's approval. You
 MAY fix frontmatter metadata when the correct value is unambiguous.
 
+## Reads
+
+- **Read:** what each check's tool reports. Then read only the pages a finding names.
+- **When needed:** `.claude/reference/page-fields.md`, for `machine_checks:` and dormancy.
+- **Do not read:** every page in turn. The tools find the candidates. Do not read `wiki/overview.md` whole:
+  check 4 compares dates. Do not read a source in `raw/` unless a finding names it.
+
 ## Checks (run in order)
 
 1. **Schema integrity.** Find pages missing required frontmatter fields (`type`,
@@ -122,8 +129,9 @@ MAY fix frontmatter metadata when the correct value is unambiguous.
 
 10. **Quotes against their sources.** Run `python3 tools/quote_check.py`. For every passage in
    quotation marks beside a `(raw/...)` citation, it looks for those words in that file. Report
-   the share found word for word, then the quotes **not in the cited source**, which are the
-   ones to read first: usually a summary written in quotation marks, or a quote cited to the
+   the share found word for word. Then report any quote where **a cut leaves out a negation**: it may say
+   the opposite of the source. Then the quotes **not in the cited source**, which are the
+   ones to read next: usually a summary written in quotation marks, or a quote cited to the
    wrong file. Then the ones **worded differently**, which it shows beside the source's own
    words. Propose a fix for each (correct the wording, drop the quotation marks, or cite the
    right file), and apply none without approval. It never decides a paraphrase is faithful and

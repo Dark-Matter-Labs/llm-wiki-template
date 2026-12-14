@@ -325,6 +325,23 @@ def test_pdf_with_reader(root):
           r.verdict == "unchecked" and len(list(cache.iterdir())) == 1, f"{r.verdict} {r.reason}")
 
 
+def test_negation_cuts():
+    j = lambda s: " " + " ".join(quote_check.words(s)) + " "
+    src = j("We will not reduce the fund this year, and we do not plan to. Later, after a long review of every "
+            "programme the board had funded since it began, nothing was changed and the fund was kept whole.")
+    m = lambda q: quote_check.dropped_negation(quote_check._match(q, src) or [])
+    check("a cut that leaves out 'not' is caught", m("We will ... reduce the fund") == "not")
+    two = j("This is a working architecture, not a finished programme and not a forecast.")
+    check("a cut between two negations passes", quote_check.dropped_negation(
+        quote_check._match("a working architecture ... not a forecast", two)) == "")
+    check("a cut that leaves out the second 'not' is caught", m("and we do ... plan to") == "not")
+    check("a cut that keeps every negation passes", m("We will not reduce the fund ... and we do not plan to") == "")
+    check("a long cut that leaves out a clause is not read",
+          m("We will not reduce the fund ... the fund was kept whole") == "")
+    check("a quote with no cut has no gaps", quote_check._match("we will not reduce", src) == [])
+    check("a quote not in the source has no match", quote_check._match("we will cut the fund", src) is None)
+
+
 def test_main(root):
     page(root, "good", '"Machines make institutional opening nearly free" (raw/s.md).\n')
     page(root, "bad", '"Every claim in this wiki has been read by a person" (raw/s.md).\n')
@@ -346,6 +363,7 @@ def main():
     print("quote_check \u2014 is a quoted passage really in the source it cites?\n")
     test_normalising()
     test_citation_groups()
+    test_negation_cuts()
     with tempfile.TemporaryDirectory() as d:
         test_finding_quotes(d)
     with tempfile.TemporaryDirectory() as d:
