@@ -8,6 +8,15 @@ description: "Add a new source: summary page, then cascade to every entity, conc
 The single most important operation. Done well, the wiki compounds. Done lazily
 (summary only, no cascade), the wiki rots. Do the full cascade every time.
 
+## Reads
+
+- **Read:** the source, in passes when it is over 40 KB. Then each page it touches, found with
+  `python3 tools/search.py`.
+- **When needed:** `.claude/reference/page-fields.md`, its `validation` section only. Read
+  `.claude/reference/source-proportion.md` on "am I over-reading this".
+- **Do not read:** `wiki/overview.md` whole. Search it for the source's subjects and read those sections. Do not
+  read other sources in `raw/`, other skills, or whole shelves of the index.
+
 ## Steps
 
 1. **Locate the source.** It will be in `raw/`. If the owner pasted or linked something
@@ -107,6 +116,15 @@ The single most important operation. Done well, the wiki compounds. Done lazily
    portfolio, a mechanism, or a sequence. Leave them off when it's not obvious; an
    accurate blank beats a wrong tag.
 
+   **End the summary with `## Where the source stops`** (added 11 December 2026, from icm-architect: the loud
+   version of an idea is rarely all of it). List, in the source's own terms:
+   - the hedges, limits and exceptions it states, quoted and cited where it words them;
+   - what it says it does not cover, or leaves open;
+   - where it gives only one voice or one case, when that is visible in the source itself.
+   Say only what the source says. Your own reading of its gaps goes under a marked synthesis note, or nowhere. If
+   the source states no limits, write "The source states no limits." Never invent one. Add the section to new
+   summaries, and to an old one only when you change it for another reason.
+
 5. **Cascade — this is the part people skip.** For every entity and concept the
    source names:
    - If a page exists, update it: add the new facts, add a `[[link]]` to the summary,
@@ -120,7 +138,8 @@ The single most important operation. Done well, the wiki compounds. Done lazily
    - Add `[[wiki-links]]` in both directions so the graph stays connected.
 
    **Then check every quote you wrote:** `python3 tools/quote_check.py --check <each page you
-   wrote or changed>`. It fails if a passage in quotation marks is not in the source it cites.
+   wrote or changed>`. It fails if a passage in quotation marks is not in the source it cites, or if a
+   cut in it leaves out a "not".
    Fix each one before going on: copy the source's exact words, or take the quotation marks off
    a paraphrase. A quote "worded differently" is a near miss; make it exact.
 

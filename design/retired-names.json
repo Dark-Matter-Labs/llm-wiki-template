@@ -1,0 +1,106 @@
+{
+  "_comment": "Retired names every wiki checks, read by tools/retired_names.py. Copied to every wiki by the shared layer, so change it only in indy-llm-wiki. A wiki's own rows go in design/retired-names.local.json. Format agreed by Robyn Bennett and Prateek Shankar on 9 December 2026. These ten rows came from robyn-llm-wiki's design/names.json, unchanged. Whoever owns the named thing decides a row; where owners disagree, mark it 'contested' and both keep their own.",
+  "rows": [
+    {
+      "old": "\\bOcean Continuity Studio\\b",
+      "new": "Oceans Continuity Studio",
+      "kind": "wrong",
+      "scope": "federation",
+      "since": "2026-09-30",
+      "by": "Robyn Bennett",
+      "fix": true,
+      "why": "xCO-05 has the s. A budget label without it was taken for a rename; it was an error."
+    },
+    {
+      "old": "(?<![\\w/.@#-])medulla(?![\\w/@-]|\\.[A-Za-z])",
+      "new": "Medulla",
+      "kind": "wrong",
+      "scope": "federation",
+      "since": "2026-09-04",
+      "by": "Robyn Bennett",
+      "fix": true,
+      "why": "A proper noun. Medulla's own site styles it lowercase; xCO prose does not. URLs and filenames stay as they are."
+    },
+    {
+      "old": "Expanding Civili[sz]ational Optionality(?!\\s*\\(xCO\\))",
+      "new": "Expanding Civilizational Optionality (xCO)",
+      "kind": "wrong",
+      "scope": "federation",
+      "since": "2026-09-09",
+      "by": "Robyn Bennett",
+      "fix": true,
+      "why": "The acronym goes with the full name every time, not only on first mention."
+    },
+    {
+      "old": "\\+HM\\b(?! – Human Machine Futures| · Beyond Human–Machine)",
+      "new": "+Hm",
+      "kind": "wrong",
+      "scope": "federation",
+      "since": "2026-10-11",
+      "by": "Robyn Bennett",
+      "fix": true,
+      "why": "Robyn: small m. The two earlier names keep the capitals they were written with, in crosswalks and history."
+    },
+    {
+      "old": "\\b(?:Chaos ?[Pp]ilots?|Kaos [Pp]ilots?|KaosPilots?|Kaospilots)\\b",
+      "new": "Kaospilot",
+      "kind": "wrong",
+      "scope": "federation",
+      "since": "2026-11-29",
+      "by": "Robyn Bennett",
+      "fix": true,
+      "why": "The Danish school is spelt with a K (20 October 2026). Robyn, 29 November 2026: one word, lowercase p, Kaospilot."
+    },
+    {
+      "old": "Human[ –-]+Machine Futures",
+      "new": "+Hm · More than Human–Machine",
+      "kind": "name",
+      "scope": "federation",
+      "since": "2026-10-01",
+      "by": "Robyn Bennett",
+      "fix": false,
+      "code": "xCO-13"
+    },
+    {
+      "old": "\\+H[Mm] · Beyond Human–Machine",
+      "new": "+Hm · More than Human–Machine",
+      "kind": "name",
+      "scope": "federation",
+      "since": "2026-10-06",
+      "by": "Robyn Bennett",
+      "fix": false,
+      "code": "xCO-13"
+    },
+    {
+      "old": "\\bCooling Cities\\b",
+      "new": "Heat Cohort",
+      "kind": "name",
+      "scope": "federation",
+      "since": "2026-09-28",
+      "by": "Robyn Bennett",
+      "fix": false,
+      "code": "xCO-15"
+    },
+    {
+      "old": "BANOS Stabili[sz]ation Initiative",
+      "new": "Seascaping BANOS",
+      "kind": "name",
+      "scope": "federation",
+      "since": "2026-10-13",
+      "by": "Robyn Bennett",
+      "fix": false,
+      "code": "xCO-12",
+      "why": "Robyn confirmed Seascaping BANOS as the option's new name, 13 October 2026."
+    },
+    {
+      "old": "\\bSantiago Continuity Facility\\b",
+      "new": "Andes Continuity Facility",
+      "kind": "name",
+      "scope": "federation",
+      "since": "2026-10-20",
+      "by": "Robyn Bennett",
+      "fix": false,
+      "code": "xCO-08"
+    }
+  ]
+}

@@ -5,6 +5,12 @@ description: "Write the monthly issue of what the wikis learned. \"write the new
 
 # The monthly newsletter
 
+## Reads
+
+- **Read:** the output of `python3 tools/newsletter.py --json`, the `ai-detox` skill and this wiki's voice
+  skill. Then read the three or four pages behind the items you use.
+- **Do not read:** pages to count things. The tool counts. Do not read the log's day files one by one.
+
 ## Why this exists, and why monthly
 
 The weekly reflection ran every Friday from week 28 to week 36. Measured on 2026-09-15:

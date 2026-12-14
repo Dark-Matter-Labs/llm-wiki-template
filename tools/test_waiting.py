@@ -964,6 +964,97 @@ def main():
             got = measure(ns, repo, run, ok).get(branch, {}).get(key)
             check(f"mutant ({name}) changes the count", got != want_not, f"still {got}")
 
+    line = "Secret Acme: its holder no longer has access. Who takes it?"
+    tm = {"repo": "x", "proposals": [], "never_proposed": [],
+          "team": {"checked": True, "titles": ["Secret Acme"], "lines": [line]}}
+    safe, inside = W.markdown(tm, public_safe=True), W.markdown(tm)
+    check("team cards: a public issue gives the count, never a title",
+          "1 team contact card needs a holder" in safe and "Secret Acme" not in safe and "1 team contact cards" not in safe)
+    check("team cards: otherwise one line per card", line in inside and line in W.render(tm))
+    nc = {"repo": "x", "proposals": [], "never_proposed": [], "team": {"checked": False, "titles": []}}
+    check("team cards: no login list says it could not check",
+          "Could not check who holds the team's contact cards." in W.render(nc)
+          and "Could not check who holds the team's contact cards." in W.markdown(nc, public_safe=True))
+    check("team cards: cards shown or not checked never read as all clear",
+          all("Nothing is waiting" not in x for x in (W.render(tm), W.markdown(tm), W.markdown(tm, public_safe=True),
+                                                      W.render(nc), W.markdown(nc)))
+          and "Nothing is waiting" in W.render({"repo": "x", "proposals": [], "never_proposed": []})
+          and "Nothing is waiting" in W.markdown({"repo": "x", "proposals": [], "never_proposed": []}))
+    two = {"repo": "x", "proposals": [], "never_proposed": [], "team": {"checked": True, "titles": ["A", "B"], "lines": ["A: x", "B: y"]}}
+    check("team cards: two read as plural", "2 team contact cards need a holder" in W.markdown(two, public_safe=True))
+
+    def in_wiki(flags, fn):
+        with tempfile.TemporaryDirectory() as td:
+            tr = pathlib.Path(td)
+            (tr / "design").mkdir()
+            (tr / "design" / "federation.json").write_text(flags)
+            for name, held in (("acme", "gone-user"), ("beta", "here-user")):
+                (tr / "wiki" / "crm" / "accounts").mkdir(parents=True, exist_ok=True)
+                (tr / "wiki" / "crm" / "accounts" / f"{name}.md").write_text(
+                    f"---\ntitle: {name.title()}\ncrm_owner: \"{held}\"\nvisibility: private\n---\n\nbody\n")
+            (tr / "wiki" / "crm" / "contacts").mkdir(parents=True)
+            old_root, old_env = W.ROOT_P, os.environ.get("TEAM_LOGINS_FILE")
+            W.ROOT_P = tr
+            try:
+                return fn(tr)
+            finally:
+                W.ROOT_P = old_root
+                if old_env is None:
+                    os.environ.pop("TEAM_LOGINS_FILE", None)
+                else:
+                    os.environ["TEAM_LOGINS_FILE"] = old_env
+
+    check("team cards: a wiki without the flag shows nothing", in_wiki("{}", lambda tr: W.team_cards_held()) is None)
+
+    def flag_on(tr):
+        os.environ.pop("TEAM_LOGINS_FILE", None)
+        unset = W.team_cards_held()
+        lf = tr / "logins.txt"
+        lf.write_text("here-user\n")
+        os.environ["TEAM_LOGINS_FILE"] = str(lf)
+        return unset, W.team_cards_held()
+    unset, listed = in_wiki('{"team_contacts": true}', flag_on)
+    check("team cards: flag on with no login file reads as could not check", unset == {"checked": False, "titles": []}, str(unset))
+    check("team cards: a card held by an absent login is listed, one held by a listed login is not",
+          listed and listed["checked"] and listed["titles"] == ["Acme"], str(listed))
+
+    import crm as _crm
+    with tempfile.TemporaryDirectory() as td:
+        tr = pathlib.Path(td)
+        (tr / "design").mkdir()
+        (tr / "design" / "federation.json").write_text('{"team_contacts": true}')
+        old_root, old_cards = W.ROOT_P, _crm.cards
+        def boom(_root):
+            raise RuntimeError("cards broke")
+        W.ROOT_P, _crm.cards = tr, boom
+        try:
+            got = W.team_cards_held()
+        finally:
+            W.ROOT_P, _crm.cards = old_root, old_cards
+    check("team cards: a crash after the team flag is on reads as could not check",
+          got == {"checked": False, "titles": []}, str(got))
+
+    # Drafts that waited over three days are named, and in a save-first wiki the line says why (9 December 2026).
+    import datetime as _dt
+    props = [{"number": 1, "title": "Call notes", "url": "u1", "since": "2026-11-30", "state": "checked and ready"},
+             {"number": 2, "title": "Fresh", "url": "u2", "since": "2026-12-08", "state": "checked and ready"},
+             {"number": 3, "title": "No date", "url": "u3", "since": "", "state": "still being checked"}]
+    late = W.waited_long(props, today=_dt.date(2026, 12, 9))
+    check("waited long: only the proposal older than three days is named", [p["number"] for p in late] == [1], str(late))
+    m3 = {"repo": "x/y", "proposals": props, "never_proposed": [], "waited_long": late, "save_first": True}
+    txt, md = W.render(m3), W.markdown(m3)
+    check("waited long: the line appears in both the chat list and the Monday issue",
+          "1 of them have waited over 3 days, the oldest since 2026-11-30" in txt and "waited over 3 days" in md, txt)
+    check("waited long: a save-first wiki is told these ask first", "Save first is on here" in md, md)
+    m3["save_first"] = False
+    check("waited long: without save first the line does not mention it", "Save first" not in W.markdown(m3))
+    with tempfile.TemporaryDirectory() as td:
+        tr = pathlib.Path(td)
+        off = W.save_first_on(tr)
+        (tr / ".claude" / "rules").mkdir(parents=True)
+        (tr / ".claude" / "rules" / "save-first.md").write_text("# Save first")
+        check("save first: read from the wiki's own rule file", off is False and W.save_first_on(tr) is True)
+
     print()
     if fails:
         print(f"{len(fails)} check(s) failed: {', '.join(fails)}")

@@ -87,6 +87,11 @@ jobs:
         # slugs and paths — see tools/house_rules.py. No untrusted input.
         run: python3 tools/house_rules.py --check
 
+      - name: Retired names (a warning, never a failure)
+        # Names and wordings retired anywhere in the federation, in design/retired-names.json, plus this wiki's own
+        # in design/retired-names.local.json. Flags new uses on the draft; today's are in tools/names-baseline.json.
+        run: python3 tools/retired_names.py --check
+
       - name: Log shape — entries in day files, month files are indexes
         run: python3 tools/check_log_shape.py
 

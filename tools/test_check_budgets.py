@@ -34,6 +34,10 @@ def main() -> int:
         m3 = dict(m, largest_skill=b["skill_body_max"] + 1)
         check("an oversized skill is reported by name", any("big skill" in p for p in B.problems(m3, b)))
         check("an index budget is ignored until a wiki sets one", B.problems(dict(m, index_router=10**6), b) == [])
+        check("read-before-answer is always loaded plus the index", m["startup_total"] == m["always_loaded"] + m["index_router"])
+        check("a startup total is ignored until a wiki sets startup_max", B.problems(dict(m, startup_total=10**6), b) == [])
+        check("a startup total over startup_max is reported",
+              any("before its first answer" in p for p in B.problems(dict(m, startup_total=9001), dict(b, startup_max=9000))))
         check("an index over its budget is reported", any("index.md" in p for p in B.problems(dict(m, index_router=9001), dict(b, index_router=9000))))
         (root / "instructions").mkdir()
         (root / "instructions" / "rules.md").write_text("w" * 4000)
@@ -99,6 +103,27 @@ def main() -> int:
               B.file_problems(root, [], {"files": {"wiki/status.md": 400}})))
         git("checkout", "-q", "main")
         check("on main itself nothing is judged", B.changed_files(root, base="main") == [])
+    with tempfile.TemporaryDirectory() as t:
+        root = pathlib.Path(t)
+        (root / ".claude" / "skills" / "a").mkdir(parents=True)
+        (root / ".claude" / "skills" / "b").mkdir(parents=True)
+        (root / "ref.md").write_text("r" * 700)
+        (root / ".claude" / "skills" / "a" / "craft.md").write_text("c" * 300)
+        a = ("---\nname: a\ndescription: d\n---\n# A\n\n## Reads\n\n- **Read:** `ref.md` and `craft.md`.\n"
+             "- **When needed:** `ref.md`.\n- **Do not read:** `missing.md`.\n\n## Steps\n" + "s" * 100)
+        (root / ".claude" / "skills" / "a" / "SKILL.md").write_text(a)
+        (root / ".claude" / "skills" / "b" / "SKILL.md").write_text("---\nname: b\ndescription: d\n---\n" + "z" * 40)
+        check("the Read line's files are found from the root and the skill's folder",
+              [f.name for f in B.reads_files(a, root, root / ".claude" / "skills" / "a")] == ["ref.md", "craft.md"])
+        m = B.measure(root)
+        check("a run counts the body and the Read line only",
+              m["largest_run_name"] == "a" and m["largest_run"] == m["skill_bodies"]["a"] + 1000)
+        check("the run budget is ignored until a wiki sets one", B.problems(m, {"always_loaded": 10**6, "skill_body_max": 10**6}) == [])
+        check("a run over its budget is reported", any("run of the" in p for p in
+              B.problems(m, {"always_loaded": 10**6, "skill_body_max": 10**6, "skill_run_max": 100})))
+        req = B.problems(m, {"always_loaded": 10**6, "skill_body_max": 10**6, "reads_required_over": 50})
+        check("a big skill with no Reads section is reported", any("b skill" in p and "## Reads" in p for p in req))
+        check("a skill with a Reads section is not", not any("the a skill" in p for p in req))
     for f in fails:
         print(f"  FAIL {f}")
     print(f"{len(fails)} check(s) failed" if fails else "all checks passed")

@@ -12,6 +12,10 @@ seeded default, and no tool listed what was due. A field nobody reads is a field
         [--stage active] [--owner "Name"]
     python3 tools/crm.py leads [--top 12] [--json]       organisations the wiki knows with no card yet
     python3 tools/crm.py not-a-lead "Page title"         mark a page as this wiki's own work, never a lead
+    python3 tools/crm.py stage CARD [--stage S] [--next "step" --due YYYY-MM-DD] [--holder LOGIN]
+                                                        team wikis only: change a team card's stage, next step or holder
+    python3 tools/crm.py holders --logins-file PATH      team wikis only: cards whose holder is not on the list of logins (one per line)
+    python3 tools/crm.py check-team                      team wikis only: list what breaks the team-card rules
 
 Rules it keeps (from the crm skill):
 - It never contacts anyone and drafts nothing to send.
@@ -20,6 +24,9 @@ Rules it keeps (from the crm skill):
 - Every card stays `visibility: private`; this tool refuses to write one that is not.
 - In a shared wiki (a commons) it logs nothing and finds no leads: contacts live in a personal wiki.
   The tool travels to every wiki with the shared layer, so the rule is kept in code, not by omission.
+- Team mode is on only where design/federation.json has "team_contacts": true. There the cards are shared
+  by the team (still `visibility: private`), `stage` and `check-team` work, and `log` is refused: a team
+  card keeps a stage history, never an interaction log, a last_contact date or calendar data.
 """
 from __future__ import annotations
 
@@ -51,6 +58,15 @@ def is_commons(root: pathlib.Path) -> bool:
         return False
 
 
+def is_team(root: pathlib.Path) -> bool:
+    """True only when this wiki's design/federation.json opts in with "team_contacts": true."""
+    try:
+        return json.loads((root / "design" / "federation.json").read_text(encoding="utf-8")).get("team_contacts") is True
+    except (OSError, ValueError):
+        return False
+
+
+TEAM_LOG_REFUSAL = "crm: team cards keep no interaction log; use `stage`, and keep your notes in your own wiki."
 COMMONS_REFUSAL = ("crm: this is a shared wiki, and contacts never live in one. "
                    "Log relationships and find leads in your personal wiki.")
 
@@ -206,7 +222,105 @@ def log(path: pathlib.Path, *, kind: str, note: str, when: dt.date, today: dt.da
     return entry
 
 
+# ---------------------------------------------------------------- team cards
+
+def set_stage(path: pathlib.Path, *, today: dt.date, stage: str | None = None, nxt: str | None = None,
+              due_on: dt.date | None = None, holder: str | None = None) -> str | None:
+    """Change a team card's stage, next step or holder. Returns the stage-history line, or None if the stage held."""
+    if not (stage or nxt or holder):
+        raise SystemExit("crm: nothing to change; give --stage, --next or --holder.")
+    if stage and stage not in STAGES:
+        raise SystemExit(f"crm: --stage must be one of {', '.join(sorted(STAGES))}.")
+    if holder and not re.fullmatch(r"[A-Za-z0-9-]{1,39}", holder):
+        raise SystemExit("crm: --holder must be a GitHub login (letters, digits and hyphens, up to 39).")
+    if due_on and not nxt:
+        raise SystemExit("crm: --due needs --next (a date with no step is a default, not a plan).")
+    text = path.read_text(encoding="utf-8")
+    fm, body = frontmatter(text)
+    if field(fm, "visibility") != "private":
+        raise SystemExit(f"crm: {path.name} is not visibility: private; fix that before changing it.")
+
+    entry = None
+    old = field(fm, "crm_stage") or "unset"
+    if stage and stage != old:
+        entry = f"- {today.isoformat()} · {old} → {stage}"
+        lines = body.split("\n")
+        try:
+            start = next(i for i, l in enumerate(lines) if l.strip().startswith("**Stage history"))
+        except StopIteration:
+            at = next((i for i, l in enumerate(lines) if l.strip().startswith("**Next")), len(lines))
+            lines[at:at] = ["**Stage history.**", "", ""]
+            start = at
+        end = start + 1
+        while end < len(lines) and not lines[end].startswith("**") and not lines[end].startswith("#"):
+            end += 1
+        block = lines[start + 1:end]
+        while block and not block[-1].strip():
+            block.pop()
+        lines[start + 1:end] = block + [entry, ""]
+        body = "\n".join(lines)
+        fm = set_field(fm, "crm_stage", stage)
+    if holder:
+        fm = set_field(fm, "crm_owner", f'"{one_line(holder)}"')
+    if nxt:
+        step = one_line(nxt)
+        fm = set_field(fm, "next_action", '"' + step.replace('"', "'") + '"')
+        fm = set_field(fm, "next_action_due", due_on.isoformat() if due_on else "unset")
+        body = re.sub(r"^\*\*Next\.\*\*.*$", lambda _: f"**Next.** {step}" + (f" By {due_on.isoformat()}." if due_on else ""),
+                      body, count=1, flags=re.M)
+    if entry or holder or nxt:
+        fm = set_field(fm, "timestamp", today.isoformat())
+        path.write_text("---" + fm + "---" + body, encoding="utf-8")
+    return entry
+
+
+def team_problems(root: pathlib.Path) -> list[str]:
+    """One plain sentence per way a team card breaks the team-card rules."""
+    problems, seen = [], {}
+    for kind in ("contacts", "accounts"):
+        for p in sorted((root / "wiki" / "crm" / kind).glob("*.md")):
+            fm, body = frontmatter(p.read_text(encoding="utf-8"))
+            title, rel = field(fm, "title") or p.stem, p.relative_to(root).as_posix()
+            if field(fm, "visibility") != "private":
+                problems.append(f"{rel}: {title} is not visibility: private.")
+            if re.search(r"^\*\*Interactions", body, re.M):
+                problems.append(f"{rel}: {title} has an Interactions block; a team card keeps a stage history, not a log.")
+            if re.search(r"^last_contact:", fm, re.M):
+                problems.append(f"{rel}: {title} has a last_contact field; a team card records no contact dates.")
+            if kind == "accounts":
+                key = " ".join(title.lower().split())
+                if key in seen:
+                    problems.append(f"{rel}: {title} is a second card for {seen[key]}; keep one card per organisation.")
+                seen.setdefault(key, rel)
+    return problems
+
+
 # ---------------------------------------------------------------- leads
+
+def orphaned(all_cards: list[dict], logins: set[str] | None) -> list[dict] | None:
+    """Team account cards (organisations only; people carry no holder) whose holder is not in `logins`
+    (case does not matter). None when there is no list to check against."""
+    if logins is None:
+        return None
+    have = {x.lower() for x in logins}
+    return [c for c in all_cards if c["kind"] == "account" and c["owner"].lower() not in have]
+
+
+def holder_line(c: dict) -> str:
+    if c["owner"].lower() == "unset":
+        return f"{c['title']}: has no holder. Who takes it?"
+    return f"{c['title']}: its holder no longer has access. Who takes it?"
+
+
+def read_logins(path) -> set[str] | None:
+    """One GitHub login per line, lower-cased. None when the file is missing, unreadable or empty: not checked."""
+    try:
+        text = pathlib.Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    found = {ln.strip().lower() for ln in text.splitlines() if ln.strip()}
+    return found or None    # an empty list is a failed fetch, not "everyone has left"
+
 
 def own_work(root: pathlib.Path) -> tuple[set[str], set[str]]:
     """The titles and tags that mark this wiki's own work, lowercased, from design/crm.json.
@@ -309,6 +423,11 @@ def main(argv=None) -> int:
     lg.add_argument("--stage"); lg.add_argument("--owner")
     ld = sub.add_parser("leads"); ld.add_argument("--top", type=int, default=12); ld.add_argument("--json", action="store_true")
     nl = sub.add_parser("not-a-lead"); nl.add_argument("title")
+    st = sub.add_parser("stage")
+    st.add_argument("card"); st.add_argument("--stage"); st.add_argument("--next"); st.add_argument("--due")
+    st.add_argument("--holder")
+    sub.add_parser("check-team")
+    hd = sub.add_parser("holders"); hd.add_argument("--logins-file", required=True)
     a = ap.parse_args(argv)
     root = pathlib.Path(a.root)
     today = as_date(a.today) if a.today else dt.date.today()
@@ -321,7 +440,30 @@ def main(argv=None) -> int:
             print(json.dumps(r, indent=2))
         else:
             _print_due(r)
-    elif a.cmd in ("log", "leads", "not-a-lead") and is_commons(root):
+    elif a.cmd in ("stage", "check-team", "holders"):
+        if not is_team(root):
+            raise SystemExit('crm: this wiki has not turned team contacts on ("team_contacts": true in design/federation.json).')
+        if a.cmd == "holders":
+            gone = orphaned(cards(root), read_logins(a.logins_file))
+            if gone is None:
+                print("Could not check who holds the team's contact cards.")
+            else:
+                print("\n".join(holder_line(c) for c in gone)
+                      or "Every team contact card has a holder with access.")
+            return 0
+        if a.cmd == "check-team":
+            found = team_problems(root)
+            print("\n".join(found) if found else "Team cards: no problems.")
+            return 1 if found else 0
+        due_on = as_date(a.due) if a.due else None
+        if a.due and not due_on:
+            raise SystemExit("crm: dates are YYYY-MM-DD.")
+        path = find_card(root, a.card)
+        entry = set_stage(path, today=today, stage=a.stage, nxt=a.next, due_on=due_on, holder=a.holder)
+        print(f"{path.relative_to(root)}: {entry or 'saved, stage unchanged'}")
+    elif a.cmd == "log" and is_team(root):
+        raise SystemExit(TEAM_LOG_REFUSAL)
+    elif a.cmd in ("log", "leads", "not-a-lead") and (is_commons(root) or is_team(root)):
         raise SystemExit(COMMONS_REFUSAL)
     elif a.cmd == "log":
         when = as_date(a.date) if a.date else today

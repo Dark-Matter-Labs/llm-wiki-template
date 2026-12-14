@@ -34,6 +34,7 @@
     "jason-llm-wiki",
     "jorn-llm-wiki",
     "olaf-llm-wiki",
+    "david-llm-wiki",
     "x0-commons",
     "m2m-shared-wiki",
     "legal-wiki",
@@ -264,6 +265,7 @@
     ".claude/reference/rules-in-full.md",
     ".claude/reference/source-proportion.md",
     ".claude/reference/rebuild-parity.md",
+    ".claude/reference/save-first.md",
     "design/claude-md-compact.md",
     "tools/slim_claude_md.py",
     "tools/test_slim_claude_md.py",
@@ -293,7 +295,10 @@
     ".claude/skills/validation/SKILL.md",
     ".claude/skills/copywriting-critic/SKILL.md",
     "tools/check_titles.py",
-    "tools/test_check_titles.py"
+    "tools/test_check_titles.py",
+    "tools/retired_names.py",
+    "tools/test_retired_names.py",
+    "design/retired-names.json"
   ],
   "generated": "docs/assets/xco-tokens.css"
 }
