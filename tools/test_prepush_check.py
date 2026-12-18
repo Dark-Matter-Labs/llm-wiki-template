@@ -30,5 +30,34 @@ for command, cwd, want, why in CASES:
     ok = got == want
     failures += not ok
     print(f"  {'PASS' if ok else 'FAIL'}  {why}" + ("" if ok else f" (got {got!r}, wanted {want!r})"))
+# A check that runs past its time stops the push (harness audit, 18 December 2026). Before, the timeout went
+# uncaught, the hook exited 1, and Claude Code let the push through unchecked.
+import io  # noqa: E402
+import json  # noqa: E402
+import subprocess  # noqa: E402
+import tempfile  # noqa: E402
+
+with tempfile.TemporaryDirectory() as top:
+    os.makedirs(os.path.join(top, "tools"))
+    open(os.path.join(top, "tools", "gates.py"), "w").close()
+    real_run = p.subprocess.run
+
+    def fake_run(args, **kw):
+        if args[:2] == ["git", "-C"]:
+            return subprocess.CompletedProcess(args, 0, stdout=top + "\n", stderr="")
+        raise subprocess.TimeoutExpired(args, kw.get("timeout"))
+
+    p.subprocess.run = fake_run
+    stdin, stderr = sys.stdin, sys.stderr
+    sys.stdin = io.StringIO(json.dumps({"tool_input": {"command": "git push"}, "cwd": top}))
+    sys.stderr = io.StringIO()
+    try:
+        code = p.main()
+    finally:
+        p.subprocess.run, sys.stdin, sys.stderr = real_run, stdin, stderr
+    ok = code == 2
+    failures += not ok
+    print(f"  {'PASS' if ok else 'FAIL'}  checks that time out stop the push" + ("" if ok else f" (exit {code})"))
+
 print("all passed." if not failures else f"{failures} failed.")
 sys.exit(1 if failures else 0)
