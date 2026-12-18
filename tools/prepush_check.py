@@ -65,8 +65,15 @@ def main():
         return 0
     if not os.path.exists(os.path.join(top, "tools", "gates.py")):
         return 0
-    run = subprocess.run([sys.executable, "tools/gates.py"], cwd=top, capture_output=True, text=True,
-                         timeout=600)
+    try:
+        run = subprocess.run([sys.executable, "tools/gates.py"], cwd=top, capture_output=True, text=True,
+                             timeout=600)
+    except subprocess.TimeoutExpired:
+        # Uncaught, this exits 1, which Claude Code treats as a hook error that does not block: the push went
+        # ahead unchecked. Stop it and say why instead (harness audit, 2026-12-18).
+        print(f"The wiki's own checks in {top} did not finish in 10 minutes, so this push is stopped.\n"
+              f"Run python3 tools/gates.py to see which gate hangs, fix it, then push.", file=sys.stderr)
+        return 2
     if run.returncode == 0:
         return 0
     tail = "\n".join((run.stdout + run.stderr).strip().splitlines()[-15:])
