@@ -17,7 +17,7 @@ A file under `.claude/` is not Claude-only. Its location is historical.
 - `.agents/skills` links to the same folder. Codex, Cursor and others look there.
 - opencode also reads `.claude/skills` directly.
 - When a request matches a skill's description, read its `SKILL.md` in full. Then follow it.
-- `CLAUDE.md` says which skill fits which request. `python3 tools/skill_menu.py` lists them in plain words.
+- `.claude/reference/operations.md` says which skill fits which request. `python3 tools/skill_menu.py` lists them in plain words.
 
 ## Where a file names a Claude Code tool
 

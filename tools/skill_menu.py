@@ -106,7 +106,7 @@ MENU = {
                    "Clear the validation backlog.", None),
     "rulings": ("Behind the scenes", "Make a standing rule", "Files a lasting instruction in your words, and follows it from then on.",
                 "From now on, {x}. Make that a rule.", "What should always happen?"),
-    "learn": ("Behind the scenes", "Make that a skill", "Turns a pattern you keep repeating into a skill, once you confirm it.",
+    "make-skill": ("Behind the scenes", "Make that a skill", "Turns a pattern you keep repeating into a skill, once you confirm it.",
               "Make that a skill.", None),
     "notion-sync": ("Behind the scenes", "Sync with Notion", "Brings Notion pages into the wiki.", "Sync from Notion.", None),
     "google-sync": ("Behind the scenes", "Sync with Google", "Brings Google Docs into the wiki.", "Sync from Google.", None),

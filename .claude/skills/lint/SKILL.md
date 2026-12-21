@@ -26,7 +26,7 @@ MAY fix frontmatter metadata when the correct value is unambiguous.
    page. Flag; propose specific updates; don't apply unilaterally. Pay special attention to
    `confidence: low` pages — they most need re-examination as sources accumulate.
 
-   **Do not rank by `timestamp`, which this step used to say.** For a source summary that field
+   **Do not rank by `timestamp`.** For a source summary that field
    is the essay's publication date, and a schema backfill rewrites frontmatter across a whole
    corpus at once — on 2026-08-12 one such backfill made every page in the source wiki read the
    same age. Use `python3 tools/staleness.py`, which reports when a page's *body* last changed
@@ -106,19 +106,12 @@ MAY fix frontmatter metadata when the correct value is unambiguous.
    **State the baseline before the count.** The threshold only means something once the repo's
    history substantially exceeds it — in a young wiki "untouched 42 days" means "arrived in the
    first bulk ingest", which is youth, not death. If history is under about twice the threshold,
-   say the pass is not yet informative rather than presenting a list.
+   say the pass is not yet informative rather than presenting a list. Report the number and the history
+   length, so a reader can tell a real finding from a young repo.
    **Then the pages nobody uses** (added 6 December 2026). Run `python3 tools/cite_counts.py --dormancy`. It lists
    pages no answer has cited, no page links to, and nobody has changed, in 90 days. Report them as a second list.
    Until counting has run for 90 days, the tool says it is not informative yet. Say that, and list nothing.
    A cite count shows use, not truth. Never set `status: dormant` from it.
-
-   **State the baseline before you state the count.** The threshold is only meaningful once
-   repo history substantially exceeds it. Measured on 2026-08-23: history was 53 days, so
-   "untouched 42 days" mostly meant "arrived in the July bulk ingest and was never revisited"
-   — youth, not death — and the strict criterion matched 2 pages. Report the number *and*
-   the history length, so a reader can tell a real finding from an artefact of a young repo.
-   If history is under about twice the threshold, say the pass is not yet informative rather
-   than presenting a list.
 
 9. **Distance from sources.** Run `python3 tools/derivation_chains.py`. It lists pages that
    name no source in `raw/` and lean mostly on other unsourced pages, most leaned-on first, and

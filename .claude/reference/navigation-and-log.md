@@ -36,7 +36,8 @@ counts on the router are computed by `tools/sync_index_counts.py`, never typed.
 **Live wikis.** A wiki is live when `design/bookkeeping.json` exists. In a live wiki, `tools/rebuild_bookkeeping.py`
 rebuilds the catalogue, the month log indexes and the `CLAUDE.md` context block after each save. Do not edit these
 generated regions by hand. A proposal may not edit them, and `tools/check_bookkeeping.py` checks this. Write a
-one-line `description` on each page instead, and the catalogue follows from it. A page's `type` decides its shelf.
+one-line `description` on each page instead, and the catalogue follows from it. A page's `type` or `status` places it
+where `design/bookkeeping.json` has a region for it. Where it has none, set `shelf:`, or the check fails.
 Set `shelf: <region>` to place a page on another shelf. Set `shelf: none` to keep it off the catalogue.
 Do not run `sync_log_index.py` or `wiki_context.py` in a live wiki. They write nothing there.
 
