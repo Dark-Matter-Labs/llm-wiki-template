@@ -151,7 +151,8 @@ The single most important operation. Done well, the wiki compounds. Done lazily
 7. **Update the catalogue.**
    - **In a live wiki** (`design/bookkeeping.json` exists), do not add a row.
      Write a one-line `description` for the page, 200 characters at most for a new page.
-     The page's type decides its shelf. Set `shelf: <region>` to place it elsewhere.
+     The page's type or status places it on a shelf where this wiki's bookkeeping has one for it. If it has
+     none, set `shelf: <region>` or the check fails. Set `shelf: <region>` to place it elsewhere too.
      Set `shelf: none` to keep it off the catalogue. The catalogue rebuilds itself after the save.
    - **Otherwise**, do as follows.
 

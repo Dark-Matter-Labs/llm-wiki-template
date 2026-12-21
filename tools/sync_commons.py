@@ -98,6 +98,25 @@ def declared() -> "list[str]":
     return list(dict.fromkeys(reads + list(fed.get("contributes_to") or [])))
 
 
+def send_only() -> "list[str]":
+    """Commons fetched only because this wiki sends to them: in `contributes_to`, not in `reads_from`.
+
+    The sync warns, not fails, when one of these cannot be read. power-project-wiki sends to
+    power-project-ext-wiki, a partners' wiki it was never meant to read, and from 14 Dec 2026 the
+    weekly sync failed on it. Without `reads_from` every commons is read, so none is send-only.
+    """
+    if not FEDERATION.exists():
+        return []
+    try:
+        fed = json.loads(FEDERATION.read_text(encoding="utf-8"))
+    except ValueError:
+        return []
+    if "reads_from" not in fed:
+        return []
+    reads = set(fed.get("reads_from") or [])
+    return [n for n in dict.fromkeys(fed.get("contributes_to") or []) if n not in reads]
+
+
 def cached(name: str) -> "int | None":
     """How many export files are cached for this commons, or None if absent."""
     d = CACHE / name / "export"

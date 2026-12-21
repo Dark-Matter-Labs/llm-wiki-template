@@ -178,7 +178,7 @@ jobs:
           # default. Three dollars because $2 left fifteen per cent of headroom, and a
           # run cut off mid-write is worse than a slightly dearer one. The other nine
           # wikis are between 12 and 676 pages, so the cap will not bind on any of them.
-          claude_args: --model claude-sonnet-5-5 --max-budget-usd 3 --allowedTools "Bash(python3 tools/newsletter.py*),Bash(python3 tools/learning_outcomes.py*),Bash(python3 tools/sync_log_index.py*),Bash(python3 tools/gates.py*),Bash(python3 tools/check_prose.py*),Bash(python3 tools/house_rules.py*),Bash(python3 tools/search.py*),Read,Glob,Grep,Edit(wiki/**),Write(wiki/**)" --disallowedTools "WebFetch,WebSearch"
+          claude_args: --model claude-sonnet-5-5 --max-budget-usd 3 --allowedTools "Bash(python3 tools/newsletter.py*),Bash(python3 tools/learning_outcomes.py*),Bash(python3 tools/sync_log_index.py*),Bash(python3 tools/gates.py*),Bash(python3 tools/check_prose.py*),Bash(python3 tools/house_rules.py*),Bash(python3 tools/search.py*),Read,Glob,Grep,Edit(wiki/**),Write(wiki/**),Write(//tmp/newsletter-problem.md)" --disallowedTools "WebFetch,WebSearch"
           prompt: |
             Run the `newsletter` skill for ${{ steps.gather.outputs.month }}. The gathered
             material is at /tmp/material.json and `python3 tools/newsletter.py --json` will
@@ -195,6 +195,12 @@ jobs:
             log entry as closely as the issue: none of its banned words. The issue's frontmatter needs `sources: []` like any synthesis
             page. Do not edit other files to make a check pass; the next step regenerates
             the page counts and the month's log index itself.
+
+            IF SOMETHING STOPS YOU from writing a good issue (material missing or wrong, a
+            tool failing, a check you cannot pass without editing other files), do not
+            work around it and do not stay silent. Write what happened and what a person
+            should look at, in a few plain lines, to /tmp/newsletter-problem.md. Then
+            write the best issue you can, or none if you cannot write an honest one.
 
       # The write step can report success having done nothing at all. Found 2026-09-18:
       # the action refuses to run when the workflow file differs from the default
@@ -222,6 +228,12 @@ jobs:
               echo "finished one). The log says which."
               echo ""
               echo "The material was gathered and is in this run's summary regardless."
+              if [ -s /tmp/newsletter-problem.md ]; then
+                echo ""
+                echo "### The model's own note on what went wrong"
+                echo ""
+                head -c 2000 /tmp/newsletter-problem.md
+              fi
             } >> "$GITHUB_STEP_SUMMARY"
             echo "::error::no issue written at wiki/newsletter/${MONTH}.md"
             exit 1
@@ -373,6 +385,13 @@ jobs:
             else
               echo "All ${GATES_COUNT} gates in \`.github/workflows/checks.yml\` were run against this"
               echo "branch before this PR was opened, and passed."
+            fi
+            # The model's own report of a problem (harness audit, 18 Dec 2026), so a reviewer sees it first-hand.
+            if [ -s /tmp/newsletter-problem.md ]; then
+              echo ""
+              echo "### The model reported a problem while writing this"
+              echo ""
+              head -c 2000 /tmp/newsletter-problem.md
             fi
             echo ""
             echo "GitHub does not start checks for a PR opened by \`github-actions[bot]\`, so this job"

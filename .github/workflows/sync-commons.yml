@@ -107,6 +107,9 @@ jobs:
           fi
           echo "### Commons synced" >> "$GITHUB_STEP_SUMMARY"
           UNREADABLE=""
+          # A commons this wiki only sends to (power-project-ext-wiki, 18 Dec 2026) is fetched for the
+          # collision check, but cannot fail the job when it is unreadable: nothing was meant to come down.
+          SEND_ONLY=" $(python3 -c "import sys; sys.path.insert(0,'tools'); import sync_commons; print(' '.join(sync_commons.send_only()))") "
 
           # actions/checkout runs with persist-credentials: true, which writes an auth
           # http.https://github.com/.extraheader into the workspace's git config. That header
@@ -150,6 +153,11 @@ jobs:
               # Cannot read the repo at all. This wiki DECLARES it as a commons, so this is a
               # broken down-flow, not an empty one.
               WHY=$(sed "s#${TOKEN}#TOKEN#g" /tmp/lsr.err | tr '\n' ' ' | cut -c1-300)
+              if [ "${SEND_ONLY#* ${NAME} }" != "$SEND_ONLY" ]; then
+                echo "- \`${NAME}\` — sent to only, not readable here; skipped" >> "$GITHUB_STEP_SUMMARY"
+                echo "::warning::${OWNER}/${NAME} is only sent to and cannot be read here - skipped. git said: ${WHY}"
+                continue
+              fi
               echo "- \`${NAME}\` — **cannot be read** — \`${WHY}\`" >> "$GITHUB_STEP_SUMMARY"
               echo "::error::Cannot read ${OWNER}/${NAME}. Declared as a commons in design/federation.json. git said: ${WHY}"
               UNREADABLE="$UNREADABLE $NAME"

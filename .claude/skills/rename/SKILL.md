@@ -24,9 +24,9 @@ each link changes too.
    so in one line. With no answer, stop.
 2. **Check whose page it is.** If it lives in another person's wiki or a commons, do not rename it
    there. Propose the change to its owner, and stop at that.
-3. **Record the name once.** Where the wiki keeps a register of names (for example `design/names.json`
-   with `tools/name_check.py`), add the entry first: old name, new name, date, reason. With no
-   register, the note on the page (step 5) is the record.
+3. **Record the name once.** Add a row to `design/retired-names.local.json` (this wiki only) or propose
+   one for `design/retired-names.json` (every wiki): old name, new name, date, reason.
+   `python3 tools/retired_names.py` checks it. Where neither file exists, the note on the page (step 5) is the record.
 4. **Move the file if the slug changes.** Use `git mv`, never delete and recreate. The history guard
    (`tools/check_history.py`, where it exists) then sees a rename, not a deleted page.
 5. **Change the page.** Update `title`, and `description` and `tags` where they carry the old name. Add
@@ -79,7 +79,7 @@ Finish as `.claude/rules/pushing.md` and `finishing.md` say.
 
 ## Connections
 
-- `name-check` (Robyn's wiki) holds the register this skill writes to, where a wiki has one.
+- `tools/retired_names.py` checks the register this skill writes to.
 - `contribute` carries a proposed rename to a commons.
 - `live-page` applies when the published copy needs a new version, not only a new name.
 - `lint` finds stale uses of an old name later.

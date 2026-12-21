@@ -90,6 +90,7 @@ jobs:
           # A tiered index counts synthesis pages, and the digest is one.
           if [ -f tools/sync_index_counts.py ]; then python3 tools/sync_index_counts.py > /dev/null; fi
           # Where bookkeeping is not derived, the page count in CLAUDE.md is ours to refresh (bioregional #96, 3 Dec 2026).
+          # wiki_context.py writes instructions/wiki-context.md instead where that file exists (prateek's wiki).
           if [ ! -f design/bookkeeping.json ] && [ -f tools/wiki_context.py ]; then python3 tools/wiki_context.py > /dev/null; fi
           if [ -n "$(git status --porcelain -- wiki/digest)" ]; then
             echo "written=true" >> "$GITHUB_OUTPUT"
@@ -151,7 +152,7 @@ jobs:
           GATES_FAILED: ${{ steps.gates.outputs.failed }}
         run: |
           set -euo pipefail
-          OUTSIDE=$(git status --porcelain --untracked-files=all | awk '{print $NF}' | grep -vE '^(wiki/(digest/|index\.md$|index/)|CLAUDE\.md$)' || true)
+          OUTSIDE=$(git status --porcelain --untracked-files=all | awk '{print $NF}' | grep -vE '^(wiki/(digest/|index\.md$|index/)|CLAUDE\.md$|instructions/wiki-context\.md$)' || true)
           if [ -n "$OUTSIDE" ]; then
             echo "::error::files outside the digest and the index changed, so nothing is committed:"; echo "$OUTSIDE"; exit 1
           fi
@@ -160,6 +161,8 @@ jobs:
           BRANCH="digest/${WEEK}"
           git checkout -b "$BRANCH"
           git add -A wiki CLAUDE.md
+          # A wiki that keeps its context block in instructions/ gets it refreshed there (prateek, 17 Dec 2026).
+          if [ -f instructions/wiki-context.md ]; then git add instructions/wiki-context.md; fi
           git commit -m "digest: week ending ${WEEK}"
           git push "https://x-access-token:${APP_TOKEN:-$GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
           {

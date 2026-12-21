@@ -66,6 +66,11 @@ def main():
                   reads_from=["xco-team-wiki", "imagination-wiki"])
             check("a wiki shared to is refreshed too, after the ones it reads, once each",
                   sc.declared() == ["xco-team-wiki", "imagination-wiki", "dm-llm-wiki"], f"{sc.declared()}")
+            check("a commons only sent to is send-only", sc.send_only() == ["dm-llm-wiki"], f"{sc.send_only()}")
+
+        with tempfile.TemporaryDirectory() as t:
+            build(t, contributes_to=["xco-team-wiki", "dm-llm-wiki"])
+            check("without reads_from nothing is send-only", sc.send_only() == [], f"{sc.send_only()}")
 
         with tempfile.TemporaryDirectory() as t:
             build(t, contributes_to=["xco-team-wiki"], reads_from=[])
