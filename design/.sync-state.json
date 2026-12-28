@@ -26,7 +26,7 @@
     "tools/test_validation_weighting.py": "073d1153c1ca45b899ba5d6d0fb2fdf67003816640b950e9cf33153f365740d2",
     "tools/sync_commons.py": "462cc0eab1f6e5cb4498a7bd703d9b1dd2190e8e4898aebf4acff897b57da10e",
     "tools/test_sync_commons.py": "c396c48679a21e4c051716765baa3486aa6efe2c07aa1718bb96a6252c1b27b3",
-    "design/shared-layer.json": "08425f46a7c9b443cd69aae7ee7e4897cec2d548466de14d5f0bf8df1b06ca96",
+    "design/shared-layer.json": "43797874e17348864e13ba01a2f2c00a3438f90c508676534240e5c399a4cbe9",
     "tools/drift-baseline.json": "fc5a4ab3e02a2005eca6236dd9734a7cf49ec2203a1f03debe3cb51bda166701",
     "tools/check_drift.py": "3f1e4693b9e69f001e6b17ade2268fcfbe841079523f3786327d3a5a04ccf23c",
     "tools/test_check_drift.py": "5c7dd9e481d72d0ad89bccc547014254355f4f009d730fe2fef020768721e9f2",
@@ -227,14 +227,16 @@
     "tools/test_notes_only.py": "4625d19d2f31a27c24a230d84469d429c623dd08b799351fda305e1cf2664e5b",
     "tools/compression_report.py": "62ac123762dccffb15d962285156e2fb1d120a31badc05407ed804a703648fe8",
     "tools/test_compression_report.py": "b3ea1f69d4a566972ba7745065da73b5d31d69cbdbf1b6488ae18edbd0b92158",
-    ".claude/skills/fix-clash/SKILL.md": "cbcf8c45026d1c012f6e1f835a14333bcdb679982e36d6cc1fb4ca57af3d22fd",
+    ".claude/skills/fix-clash/SKILL.md": "4a603c0a3899fa9aec5ecc147db2ffbed0f9fcc63f6cc6853136ee3c0c072c50",
     ".claude/skills/deep-research/SKILL.md": "b7d58445428e6214c779cabb2141020412299c3a5506b8c11549c267070177e6",
     ".claude/skills/deep-research/NOTICE.md": "d54eb8c278ff3e0921b91b1c9e69a9c5415f3082580d7a1d70485e9e2d2a53b6",
     "guides/working-in-claude-code.md": "6490f4629000976e26ce4c9eec1d4a5e4d2749530f1be6c699d5fe2610ba0347",
     ".claude/reference/save-first.md": "1a626bfeadd443a0c88a17ea303c46e1844eb8098175eab78a8c71d7a67d4a47",
     "design/retired-names.json": "02acbca19afdd9563e7205dd78f0a0d2bedb731d3dffc06e5e7baa889c9161d5",
     "tools/retired_names.py": "d87f0225af0f1887c4f93a05dbdd54897065a5eab099c1d7909cfe9cd4cf10b1",
-    "tools/test_retired_names.py": "842f43997ef4d4c67fc162d45b9e3225ee9a7e7ffe2b3c0c3dda14ac80bc34e7"
+    "tools/test_retired_names.py": "842f43997ef4d4c67fc162d45b9e3225ee9a7e7ffe2b3c0c3dda14ac80bc34e7",
+    "tools/settle_clash.py": "bfe8abd2d311a93b46be1d4100fd13acec2ba5597928486a812157fcf35eee1c",
+    "tools/test_settle_clash.py": "5d09aaa8fbd5fc8f171cd96d6697c24013e8466c418b09300f2c3016e6769a0f"
   },
   "adapted": {
     "design/xco.tokens.json": {
