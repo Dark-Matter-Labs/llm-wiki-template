@@ -179,6 +179,8 @@
     ".github/workflows/waiting.yml",
     ".claude/skills/waiting/SKILL.md",
     ".claude/skills/fix-clash/SKILL.md",
+    "tools/settle_clash.py",
+    "tools/test_settle_clash.py",
     ".claude/rules/finishing.md",
     ".claude/rules/talking.md",
     ".claude/rules/links.md",
