@@ -100,15 +100,13 @@ names, files the notes and proposes the change.
    fails on a new page that rests only on a meeting tool's notes and does not say so. Fix what it names.
 10. **Rebuild the stand-up page.** Where this wiki has `tools/open_for_standup.py`, run it after
    filing.
-10. **Run the checks this wiki has.** Run `tools/house_rules.py`, `tools/quote_check.py --check` on
+11. **Run the checks this wiki has.** Run `tools/house_rules.py`, `tools/quote_check.py --check` on
     each page you wrote, `tools/check_prose.py --check` and `tools/wiki_context.py`. Fix what they find before
-    proposing. The same four slips came back on every call filed on 5 November 2026:
-    - **Words the prose check bans,** such as paradigm, landscape, transformative and ecosystem. Use them only
-      inside a quotation.
+    proposing. These slips come back most often:
     - **xCO casing inside an inline quotation.** Only a blockquote is exempt. Paraphrase a quote that says "XO".
     - **A quotation split across a line break** in the source cannot be found. Quote a shorter run on one line.
     - **Stray files.** Add the pages by name. Never "add everything", which sweeps in local files.
-11. **Propose the change.** Finish as `.claude/rules/pushing.md` and `finishing.md` say.
+12. **Propose the change.** Finish as `.claude/rules/pushing.md` and `finishing.md` say.
 
 ## Output
 
