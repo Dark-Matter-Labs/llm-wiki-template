@@ -59,7 +59,7 @@ In plain-English terms, here is when each fires:
 | "something leaked", "remove this everywhere", "retract this", "I pasted a password" | `retract` |
 | "run the INO check", "is this inquiry-native", "does this know what it's testing" — and before a theory of change, proposal, brief, deck or published page leaves the wiki | `ino-check` |
 | "refresh the lens", "the lens doesn't show my new page", "relock the lens" | `lens-refresh` (only in a wiki with a lens) |
-| "set up my customisations", "use Rooms in my wiki", and when `waiting.py` names a customisation | `customise` |
+| "set up my customisations", "use Rooms in my wiki", and when `waiting.py` names a customisation | no skill: take one `wanted` entry in `design/customisations.json` per proposed change, follow its `setup` line with this wiki's own pages, never open another wiki's lens settings, then set its `state` to `done` |
 | "make a pre-read for…", "a one-pager for…", "brief them before Thursday" | `pre-read` |
 | "add this style guide", "capture our visual guide", "which style guide do we use" | `visual-guide` |
 | "help me imagine", "what could this be", "I don't know what I want yet", before designing | `imagine` |

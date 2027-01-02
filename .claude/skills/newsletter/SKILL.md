@@ -76,8 +76,8 @@ reading is where that went — the writing is a few hundred words.
 **Run two skills before you write a word, and again over the draft.**
 
 - **`ai-detox`** governs the sentences. Plain prose, short sentences, no bullet lists, no bold in
-  prose, no closing offer, no recap paragraph, and a list of banned words and
-  phrases. A newsletter that reads as machine-written undoes the thing it is reporting.
+  prose, no closing offer and no recap paragraph. A newsletter that reads as machine-written undoes the
+  thing it is reporting.
 - **The wiki's own voice skill** governs the stance: `xco-voice` in xCO wikis, `dm-style-guide`
   (Dark Matter Labs' four publishing guides) in Dm wikis, or a project's own voice skill where
   the wiki carries one. Read it for audience, complexity kept rather than flattened, and nothing
@@ -200,15 +200,13 @@ credit, not a scorecard.
    issue is `public`. An `internal` issue never goes in `docs/`.
 6. **Open a PR and stop.** The owner reads it, edits it, and sends it. A newsletter that a model
    can mail to the team without a person reading it first is a mailing list nobody consented to.
-7. **Run the draft back through `ai-detox`.** The mechanical half is the banned words. The half
-   that matters is the shapes: the recap paragraph, the closing offer, the rule of three, the
-   "not X but Y", the sentence whose only job is to say the last one mattered.
+7. **Run the draft back through `ai-detox`.** `tools/check_prose.py` catches only the
+   X-not-Y construction. Look yourself for the other shapes: the recap paragraph, the closing offer,
+   the rule of three, the "not X but Y", the sentence whose only job is to say the last one mattered.
 8. **Log it** — `## [YYYY-MM-DD] rebuild | newsletter — <month>`.
 9. **Finish as `.claude/rules/pushing.md` says,** and fix what the checks report in the issue or the log entry.
-   On 2 October eight of nine drafts failed their wiki's checks after the
-   writing was done: banned words in the log entry more often than in the issue, a missing frontmatter
-   field, a stale page count. Fix only what you wrote. A banned phrase inside someone's quoted
-   words stays as they said it; say so in the log entry and leave that one failure for a person.
+   The usual failures are an X-not-Y sentence, a missing frontmatter field and a stale page count. Fix only what you
+   wrote. Someone's quoted words stay as they said them; say so in the log entry and leave that failure for a person.
 
 ## Sending it, when a person decides to
 

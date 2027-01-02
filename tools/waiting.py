@@ -608,8 +608,8 @@ def held_here():
 def customisations_asked():
     """Customisations asked for in d.INO Home and not set up yet: their names, from design/customisations.json.
 
-    d.INO Home's "Use this in my wiki" only records the request; the customise skill sets it up. Without this line a
-    request sat in the file and nothing ever mentioned it (26 Oct 2026)."""
+    d.INO Home's "Use this in my wiki" only records the request; Claude sets it up from the
+    entry's own `setup` line. Without this line a request sat in the file and nothing ever mentioned it (26 Oct 2026)."""
     try:
         doc = json.loads((ROOT_P / "design" / "customisations.json").read_text(encoding="utf-8"))
         return [w.get("name") or w.get("id") for w in doc.get("wanted") or [] if w.get("state") == "wanted"]
@@ -830,7 +830,7 @@ def render(m) -> str:
     if m.get("customise"):
         out.append(f"  {len(m['customise'])} customisation(s) asked for in d.INO Home, not set up yet: "
                    + ", ".join(m["customise"]))
-        out.append("     Say \"set up my customisations\" and Claude sets each one up with this wiki's own content.")
+        out.append("     Say \"set up my customisations\" and Claude sets each one up from its entry there, with this wiki's own content.")
         out.append("")
 
     sg = m.get("suggestions") or []
